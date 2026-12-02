@@ -1,12 +1,12 @@
 ---
 title: 'Get Merchant Options'
-description: 'The values every dropdown field on a sub-merchant accepts, including the business categories you are approved for.'
+description: 'The values every dropdown field on a sub-merchant accepts, including the full list of business categories.'
 openapi: '/openapi/v3-partner-merchants.json GET /partners/merchants/options/'
 ---
 
 ## Overview
 
-Returns the values the sub-merchant dropdown fields accept: countries, nationalities, organisation types, monthly volume bands, and the business categories **your** account is approved for. Fetch it before you build a [Create Merchant](/api-reference/v3/merchant/create) request, and use the values exactly as listed.
+Returns the values the sub-merchant dropdown fields accept: countries, nationalities, organisation types, monthly volume bands, and every active business category. Fetch it before you build a [Create Merchant](/api-reference/v3/merchant/create) request, and use the values exactly as listed.
 
 <Note>
   **Matching is case-insensitive; storage is not.** `india` and `INDIA` are both accepted for `India`, and `goods` for `GOODS`. This applies to countries, nationalities, organisation types, volume bands and business categories. The sub-merchant always stores and returns the listed spelling, accents included (`Curaçao`, `Burkinabé`); business categories are returned in upper case.
@@ -22,7 +22,7 @@ HS codes are not listed here. There are thousands of them, so look them up with 
 | nationalities | string[] | `beneficial_owners[].nationality` |
 | international_org_types | string[] | `global_company.international_org_type` |
 | monthly_avg_transaction_volumes | object[] | `global_company.monthly_avg_transaction_volume`. Each entry has a `value` to send and a `label` to show. |
-| business_categories | object[] | `global_company.business_category`. Only the categories your account is approved for. Each entry has a `value` to send, a `label` to show, and `requires_hs_codes`, which is `true` for goods categories. |
+| business_categories | object[] | `global_company.business_category`. Every active category. Each entry has a `value` to send, a `label` to show, and `requires_hs_codes`, which is `true` for goods categories. |
 
 <CodeGroup>
 
@@ -72,7 +72,7 @@ HS codes are not listed here. There are thousands of them, so look them up with 
 
 ## Supported values
 
-The lists below are the full set EximPe supports. The Get Merchant Options endpoint is the source of truth for accepted values; values are matched ignoring letter case. It is also the only place that shows which business categories you are approved for.
+The lists below are the full set EximPe supports. The Get Merchant Options endpoint is the source of truth for accepted values; values are matched ignoring letter case. It also lists every business category that is currently active.
 
 ### Organisation types
 
@@ -107,13 +107,13 @@ For `global_company.monthly_avg_transaction_volume`. Seven values, in US dollars
 
 For `global_company.business_category`. Send one or more slugs, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`.
 
-<Warning>
-  **You can only use the categories your own account is approved for.** A sub-merchant's categories must come from the categories EximPe approved for you at onboarding. Any other slug is refused with a `400`, and so are labels and purpose codes. The `business_categories` list in the response above holds exactly your approved slugs. To add a category, contact EximPe.
-</Warning>
+<Note>
+  **Any category from the list can be used.** A sub-merchant's categories do not depend on the categories EximPe approved for your own account. Send slugs from the `business_categories` list in the response above. Labels, purpose codes and unknown slugs are refused with a `400`.
+</Note>
 
 A goods category (**HS codes required** below) needs at least one HS code in `global_company.hs_codes`. If no goods category is selected, leave `hs_codes` out.
 
-If you select `OTHER` or `OTHER_B2B_SERVICE`, the sub-merchant takes the description you gave EximPe for your own "Other" category. There is no description field to send. When you gave a description, the category's `label` in the response reads `Other — <your description>`.
+If you select `OTHER` or `OTHER_B2B_SERVICE`, describe the sub-merchant's business in `global_company.business_category_other`, up to 255 characters. It is required for these categories; empty or only spaces is refused with a `400`. Your own account's Other description is not copied to the sub-merchant. In the response above, Other rows carry their normal label, `Other`.
 
 | Slug | Label | Business model | HS codes required |
 |---|---|---|---|

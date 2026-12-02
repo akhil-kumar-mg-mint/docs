@@ -116,6 +116,7 @@
                           "website": "https://acmeexports.com",
                           "monthly_avg_transaction_volume": "BETWEEN_20_K_AND_50_K",
                           "business_category": "GOODS",
+                          "business_category_other": null,
                           "hs_codes": [
                             "84713010"
                           ],
@@ -337,6 +338,7 @@
                       "website": "https://acmeexports.com",
                       "monthly_avg_transaction_volume": "BETWEEN_20_K_AND_50_K",
                       "business_category": "GOODS",
+                      "business_category_other": null,
                       "hs_codes": [
                         "84713010"
                       ],
@@ -495,7 +497,7 @@
     "/partners/merchants/options/": {
       "get": {
         "summary": "Get Merchant Options",
-        "description": "The values every dropdown field on a sub-merchant accepts, including the business categories you are approved for.",
+        "description": "The values every dropdown field on a sub-merchant accepts, including the full list of business categories.",
         "tags": [
           "Merchants"
         ],
@@ -777,6 +779,7 @@
                       "website": "https://acmeexports.com",
                       "monthly_avg_transaction_volume": "BETWEEN_20_K_AND_50_K",
                       "business_category": "GOODS",
+                      "business_category_other": null,
                       "hs_codes": [
                         "84713010"
                       ],
@@ -960,6 +963,7 @@
                       "website": "https://acmeexports.com",
                       "monthly_avg_transaction_volume": "BETWEEN_20_K_AND_50_K",
                       "business_category": "GOODS",
+                      "business_category_other": null,
                       "hs_codes": [
                         "84713010"
                       ],
@@ -1739,7 +1743,13 @@
           },
           "business_category": {
             "type": "string",
-            "description": "One or more category slugs from your approved categories, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. See Get Merchant Options."
+            "description": "One or more category slugs from the full category list, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. Fetch the list with Get Merchant Options. Empty values, purpose codes and unknown slugs are refused with `ERR_MERCHANT_001` under `details.global_company.business_category`."
+          },
+          "business_category_other": {
+            "type": "string",
+            "description": "The sub-merchant's own description of its business when its category is Other. Required when `business_category` includes `OTHER` or `OTHER_B2B_SERVICE`: empty or only spaces is refused with `ERR_MERCHANT_001` \"Describe the business when the category is Other.\" under `details.global_company.business_category_other`. Stored as sent for any other category. On update, leaving it out keeps the stored description and `\"\"` clears it when the category is not Other.",
+            "maxLength": 255,
+            "nullable": true
           },
           "hs_codes": {
             "type": "array",
@@ -1997,7 +2007,13 @@
               },
               "business_category": {
                 "type": "string",
-                "description": "One or more category slugs from your approved categories, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. See Get Merchant Options."
+                "description": "One or more category slugs from the full category list, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. Fetch the list with Get Merchant Options. Empty values, purpose codes and unknown slugs are refused with `ERR_MERCHANT_001` under `details.global_company.business_category`."
+              },
+              "business_category_other": {
+                "type": "string",
+                "description": "The sub-merchant's own description of its business when its category is Other. Required when `business_category` includes `OTHER` or `OTHER_B2B_SERVICE`: empty or only spaces is refused with `ERR_MERCHANT_001` \"Describe the business when the category is Other.\" under `details.global_company.business_category_other`. Stored as sent for any other category. On update, leaving it out keeps the stored description and `\"\"` clears it when the category is not Other.",
+                "maxLength": 255,
+                "nullable": true
               },
               "hs_codes": {
                 "type": "array",
@@ -2265,7 +2281,13 @@
               },
               "business_category": {
                 "type": "string",
-                "description": "One or more category slugs from your approved categories, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. See Get Merchant Options."
+                "description": "One or more category slugs from the full category list, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. Fetch the list with Get Merchant Options. Empty values, purpose codes and unknown slugs are refused with `ERR_MERCHANT_001` under `details.global_company.business_category`."
+              },
+              "business_category_other": {
+                "type": "string",
+                "description": "The sub-merchant's own description of its business when its category is Other. Required when `business_category` includes `OTHER` or `OTHER_B2B_SERVICE`: empty or only spaces is refused with `ERR_MERCHANT_001` \"Describe the business when the category is Other.\" under `details.global_company.business_category_other`. Stored as sent for any other category. On update, leaving it out keeps the stored description and `\"\"` clears it when the category is not Other.",
+                "maxLength": 255,
+                "nullable": true
               },
               "hs_codes": {
                 "type": "array",
@@ -2712,7 +2734,7 @@
                 "items": {
                   "$ref": "#/components/schemas/v3_BusinessCategory"
                 },
-                "description": "Only the categories your account is approved for."
+                "description": "Every active category. Other rows (`OTHER`, `OTHER_B2B_SERVICE`) carry their normal label; describe the business in `global_company.business_category_other`."
               }
             }
           }
