@@ -54,7 +54,8 @@ All fields sit inside `global_company`.
 | international_org_type | string | Yes | Type of organisation. | One of the [organisation types](/api-reference/v3/merchant/options#organisation-types) |
 | website | string | Yes | Company website. | 12–508 characters, starting with `https://` and including a domain, e.g. `https://example.com`. `http://` is refused |
 | monthly_avg_transaction_volume | string | Yes | Expected monthly transaction volume. | One of the [volume bands](/api-reference/v3/merchant/options#monthly-volume-bands) |
-| business_category | string | Yes | What the sub-merchant sells, as category slugs. | One or more slugs from your approved categories, comma-separated, e.g. `GOODS` or `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. See [Business categories](/api-reference/v3/merchant/options#business-categories) |
+| business_category | string | Yes | What the sub-merchant sells, as category slugs. | One or more slugs from the category list, comma-separated, e.g. `GOODS` or `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. See [Business categories](/api-reference/v3/merchant/options#business-categories) |
+| business_category_other | string | When `business_category` includes `OTHER` or `OTHER_B2B_SERVICE` | The sub-merchant's own description of its business when its category is Other. | Up to 255 characters: letters (accented Latin letters such as `é` included), digits, spaces and `. , ' - / & _ ( ) : ; ! @ # $ % * + = < > [ ] { } \| ~`. Required, and not only spaces, when an Other category is selected. Stored as sent for any other category |
 | hs_codes | string[] | When a goods category is selected | HS codes for the goods traded. | Each code must exist; find them with [Search HS Codes](/api-reference/v3/reference-data/hs-codes). Refused when no goods category is selected |
 | mcc | string | Yes | Merchant Category Codes. | Comma-separated 4-digit codes, e.g. `5734` or `5411,5812`. Up to 100 characters |
 | description_of_products_and_services | string | Yes | What the sub-merchant sells. | 20–300 characters. Same characters as `registered_address` |
@@ -267,6 +268,7 @@ Refused fields are listed in the same response as any other problems in the requ
 | section_reasons | array | When the status is `CHANGES_REQUESTED`, one `{ "section", "reason" }` entry per part of the application that needs changes; otherwise empty. See [Sections](/api-reference/v3/merchant/options#sections). |
 | reject_reason | string \| null | EximPe's reason when the status is `REJECTED`; otherwise `null`. |
 | global_company.hs_codes | string[] \| null | The HS codes stored for the sub-merchant. `null` or an empty list when it has none. |
+| global_company.business_category_other | string \| null | The sub-merchant's own Other description. `null` or empty when it has none. |
 | settlement_currency | string \| null | ISO currency code the sub-merchant is paid out in. |
 | beneficial_owners[].id | string | ID of each beneficial owner. Every owner carries every owner field; fields that do not apply to its type are `null`, an `INDIVIDUAL` owner's `authorized_user_name` is its first and last name, and `identify_number` is `null` for an `INDIVIDUAL` owner. Empty list when your account does not collect under EximPe's licence. |
 | created_at | string | Time of creation, UTC, e.g. `2026-04-28T06:30:00.000000Z`. |
@@ -292,6 +294,7 @@ Refused fields are listed in the same response as any other problems in the requ
       "website": "https://acmeexports.com",
       "monthly_avg_transaction_volume": "BETWEEN_20_K_AND_50_K",
       "business_category": "GOODS",
+      "business_category_other": null,
       "hs_codes": [
         "84713010"
       ],
@@ -431,7 +434,10 @@ Every error uses the standard envelope: `{ "success": false, "error": { "code", 
 | Status | `error.code` | When | `details` |
 |---|---|---|---|
 | `400` | `ERR_MERCHANT_001` | A field is missing, too short or long, in the wrong format, or not one of the listed values | Keyed by field, each with a list of reasons, e.g. `{"global_company": {"registered_country": ["Country is not in the supported country list"]}}`. Fix them and send the request again |
-| `400` | `ERR_MERCHANT_001` | `business_category` is not a known category slug, is a purpose code, or includes a slug outside your approved categories | `{"global_company": {"business_category": [...]}}`, naming the refused slugs and, for unapproved ones, the slugs you can use. Send slugs from [Get Merchant Options](/api-reference/v3/merchant/options) |
+| `400` | `ERR_MERCHANT_001` | `business_category` is empty | `{"global_company": {"business_category": ["Select a business category."]}}` |
+| `400` | `ERR_MERCHANT_001` | `business_category` includes a purpose code | `{"global_company": {"business_category": ["Purpose codes are not accepted as a business category: <codes>. Send a category slug from the category list."]}}`, naming the refused codes. Send slugs from [Get Merchant Options](/api-reference/v3/merchant/options) |
+| `400` | `ERR_MERCHANT_001` | `business_category` includes a slug that is not a known category | `{"global_company": {"business_category": ["Unknown business category: <slugs>. Send a category slug from the category list."]}}`, naming the refused slugs. Send slugs from [Get Merchant Options](/api-reference/v3/merchant/options) |
+| `400` | `ERR_MERCHANT_001` | `business_category` includes `OTHER` or `OTHER_B2B_SERVICE` and `business_category_other` is missing, empty or only spaces | `{"global_company": {"business_category_other": ["Describe the business when the category is Other."]}}`. Send a description |
 | `400` | `ERR_MERCHANT_001` | A goods category is selected without `hs_codes`, or `hs_codes` is sent without a goods category | `{"global_company": {"non_field_errors": ["Add at least one HSN code for a goods business category."]}}` or `{"global_company": {"non_field_errors": ["HSN codes apply only to a goods business category."]}}` |
 | `400` | `ERR_MERCHANT_001` | An HS code EximPe does not recognise | `{"global_company": {"hs_codes": [...]}}`, listing the unknown codes. Find valid ones with [Search HS Codes](/api-reference/v3/reference-data/hs-codes) |
 | `400` | `ERR_MERCHANT_001` | Owners sent on a partner-licence account, or owners totalling over 100% | e.g. `{"beneficial_owners": ["Beneficial owners are only supported for EXIMPE CB sub-merchants"]}`. See [Which licence applies to you](#beneficial-owners) |

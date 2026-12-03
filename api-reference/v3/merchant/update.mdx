@@ -28,6 +28,7 @@ The fields and rules are the same as [Create Merchant](/api-reference/v3/merchan
 - **`global_company` and `settlement_details`:** send only the fields inside them that you want to change.
 - **Changing `bank_swift_code`:** bank fields you leave out (`bank_name`, `bank_branch_name`, `bank_address`, `bank_city`, `bank_pincode`, `bank_country`) are filled from the new code, replacing the stored values. Values you send are kept as sent. If the code is unchanged or left out, nothing is filled. The same refusals apply as on [Create Merchant](/api-reference/v3/merchant/create#settlement): each field the lookup leaves empty is listed in `details.settlement_details`, and a filled value that fails its field rule is listed under its field.
 - **`beneficial_owners`:** the list is replaced whole.
+- **`business_category_other`:** see [Other description](#other-description).
 - **Communication address:** while `same_as_registered_address` is `true`, whether sent in this edit or already stored, the communication fields follow the registered address. When it is `false`, every communication field must have a value, sent in this edit or already stored.
 
 #### Beneficial owners
@@ -39,6 +40,22 @@ The fields and rules are the same as [Create Merchant](/api-reference/v3/merchan
 | `[]` | The stored owners are removed; the sub-merchant has no owners. |
 
 Each owner takes the same fields as on create, including the optional `identify_number` (registration number — company owners only, optional). The same limits apply as on create: owners are optional, each owner needs at least 10%, and the total is at most 100%. Owners are accepted only when your account collects under EximPe's own [PA-CB licence](/integration-guide/v3/getting-started/glossary#regulation). No API field returns which licence your account uses; see [Which licence applies to you](/api-reference/v3/merchant/create#beneficial-owners).
+
+#### Other description
+
+`business_category_other` is checked against the category the sub-merchant has after your edit, and only when the edit sends `business_category` or `business_category_other`.
+
+| You send | Category after the edit | Result |
+|---|---|---|
+| No `business_category_other` key | Any | The stored description is kept, also when you move the category off Other. If the category is Other and no description is stored, the edit is refused. |
+| Text | `OTHER` or `OTHER_B2B_SERVICE` | The description is replaced. |
+| `""` or only spaces | `OTHER` or `OTHER_B2B_SERVICE` | Refused with a `400` `ERR_MERCHANT_001`, `details.global_company.business_category_other` says `["Describe the business when the category is Other."]`; the stored description is unchanged. |
+| `""` | Not Other | The stored description is cleared. |
+| Text | Not Other | Stored as sent. |
+
+Text must use the characters allowed on [Create Merchant](/api-reference/v3/merchant/create#company).
+
+A sub-merchant stored with an Other category and no description can still be edited, as long as the edit sends neither field.
 
 #### Fields you cannot send
 
@@ -57,6 +74,7 @@ An application is complete when:
 
 - Every field marked required on [Create Merchant](/api-reference/v3/merchant/create#request-parameters) has a value.
 - At least one HS code is stored, if a goods category is selected.
+- A `business_category_other` description is stored, if `OTHER` or `OTHER_B2B_SERVICE` is selected.
 
 Beneficial owners are optional and do not affect completeness.
 
@@ -142,6 +160,7 @@ Beneficial owners are optional and do not affect completeness.
       "website": "https://acmeexports.com",
       "monthly_avg_transaction_volume": "BETWEEN_20_K_AND_50_K",
       "business_category": "GOODS",
+      "business_category_other": null,
       "hs_codes": [
         "84713010"
       ],
@@ -232,6 +251,7 @@ Errors use the standard envelope. For a `400`, `details` lists every problem in 
 | Status | `error.code` | When | `details` |
 |---|---|---|---|
 | `400` | `ERR_MERCHANT_001` | A field fails a rule from [Create Merchant](/api-reference/v3/merchant/create#errors) | Keyed by field, each with a list of reasons, e.g. `{"global_company": {"registered_country": ["Country is not in the supported country list"]}}`. Nothing is saved; fix the fields and send the edit again |
+| `400` | `ERR_MERCHANT_001` | The category after the edit is `OTHER` or `OTHER_B2B_SERVICE`, and `business_category_other` is sent empty or only spaces, or is not sent and none is stored | `{"global_company": {"business_category_other": ["Describe the business when the category is Other."]}}`. See [Other description](#other-description) |
 | `400` | `ERR_MERCHANT_001` | A field not listed on [Create Merchant](/api-reference/v3/merchant/create#request-parameters) is sent, at the top level, in `global_company`, in `settlement_details` or in an owner | Each field where you sent it, e.g. `{"settlement_currency": ["settlement_currency is not accepted"]}`. Nothing is saved; remove it |
 | `400` | `ERR_MERCHANT_005` when it is the only problem, otherwise `ERR_MERCHANT_001` | `status`, `sub_merchant_status` or `is_active` sent | Each one sent, e.g. `{"status": ["status cannot be set"]}`. Remove the field |
 | `400` | `ERR_MERCHANT_019` when it is the only problem, otherwise `ERR_MERCHANT_001` | `bank_swift_code` changed, bank fields were left out and no bank details were found for the new code, or the bank details found have no value for some of them | Each field still missing, e.g. `{"settlement_details": {"bank_city": ["bank_city could not be found from bank_swift_code; send bank_city"]}}`. Send them, or check the code |
