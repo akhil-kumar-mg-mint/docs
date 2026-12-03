@@ -497,7 +497,7 @@
     "/partners/merchants/options/": {
       "get": {
         "summary": "Get Merchant Options",
-        "description": "The values every dropdown field on a sub-merchant accepts, including the full list of business categories.",
+        "description": "The values every dropdown field on a sub-merchant accepts, including every active business category.",
         "tags": [
           "Merchants"
         ],
@@ -1743,11 +1743,11 @@
           },
           "business_category": {
             "type": "string",
-            "description": "One or more category slugs from the full category list, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. Fetch the list with Get Merchant Options. Empty values, purpose codes and unknown slugs are refused with `ERR_MERCHANT_001` under `details.global_company.business_category`."
+            "description": "One or more category slugs, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. Get Merchant Options lists every active business category."
           },
           "business_category_other": {
             "type": "string",
-            "description": "The sub-merchant's own description of its business when its category is Other. Letters (including accented Latin letters such as é), numbers, spaces and . , ' - / & _ ( ) : ; ! @ # $ % * + = < > [ ] { } | ~ only. Required when `business_category` includes `OTHER` or `OTHER_B2B_SERVICE`: empty or only spaces is refused with `ERR_MERCHANT_001` \"Describe the business when the category is Other.\" under `details.global_company.business_category_other`. Stored as sent for any other category. On update, leaving it out keeps the stored description and `\"\"` clears it when the category is not Other.",
+            "description": "The sub-merchant's own description of its business when its category is Other. Required when `business_category` includes `OTHER` or `OTHER_B2B_SERVICE`; stored as sent otherwise. Letters (accented Latin letters such as é included), numbers, spaces and . , ' - / & _ ( ) : ; ! @ # $ % * + = < > [ ] { } | ~ only.",
             "maxLength": 255,
             "nullable": true
           },
@@ -2007,11 +2007,11 @@
               },
               "business_category": {
                 "type": "string",
-                "description": "One or more category slugs from the full category list, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. Fetch the list with Get Merchant Options. Empty values, purpose codes and unknown slugs are refused with `ERR_MERCHANT_001` under `details.global_company.business_category`."
+                "description": "One or more category slugs, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. Get Merchant Options lists every active business category."
               },
               "business_category_other": {
                 "type": "string",
-                "description": "The sub-merchant's own description of its business when its category is Other. Letters (including accented Latin letters such as é), numbers, spaces and . , ' - / & _ ( ) : ; ! @ # $ % * + = < > [ ] { } | ~ only. Required when `business_category` includes `OTHER` or `OTHER_B2B_SERVICE`: empty or only spaces is refused with `ERR_MERCHANT_001` \"Describe the business when the category is Other.\" under `details.global_company.business_category_other`. Stored as sent for any other category. On update, leaving it out keeps the stored description and `\"\"` clears it when the category is not Other.",
+                "description": "The sub-merchant's own description of its business when its category is Other. Required when `business_category` includes `OTHER` or `OTHER_B2B_SERVICE`; stored as sent otherwise.",
                 "maxLength": 255,
                 "nullable": true
               },
@@ -2281,11 +2281,11 @@
               },
               "business_category": {
                 "type": "string",
-                "description": "One or more category slugs from the full category list, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. Fetch the list with Get Merchant Options. Empty values, purpose codes and unknown slugs are refused with `ERR_MERCHANT_001` under `details.global_company.business_category`."
+                "description": "One or more category slugs, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`. Matched case-insensitively; returned in upper case. Get Merchant Options lists every active business category."
               },
               "business_category_other": {
                 "type": "string",
-                "description": "The sub-merchant's own description of its business when its category is Other. Letters (including accented Latin letters such as é), numbers, spaces and . , ' - / & _ ( ) : ; ! @ # $ % * + = < > [ ] { } | ~ only. Required when `business_category` includes `OTHER` or `OTHER_B2B_SERVICE`: empty or only spaces is refused with `ERR_MERCHANT_001` \"Describe the business when the category is Other.\" under `details.global_company.business_category_other`. Stored as sent for any other category. On update, leaving it out keeps the stored description and `\"\"` clears it when the category is not Other.",
+                "description": "The sub-merchant's own description of its business when its category is Other. Required when `business_category` includes `OTHER` or `OTHER_B2B_SERVICE`; stored as sent otherwise. Letters (accented Latin letters such as é included), numbers, spaces and . , ' - / & _ ( ) : ; ! @ # $ % * + = < > [ ] { } | ~ only.",
                 "maxLength": 255,
                 "nullable": true
               },
@@ -2734,7 +2734,7 @@
                 "items": {
                   "$ref": "#/components/schemas/v3_BusinessCategory"
                 },
-                "description": "Every active category. Other rows (`OTHER`, `OTHER_B2B_SERVICE`) carry their normal label; describe the business in `global_company.business_category_other`."
+                "description": "Every active business category."
               }
             }
           }

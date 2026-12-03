@@ -1,6 +1,6 @@
 ---
 title: 'Get Merchant Options'
-description: 'The values every dropdown field on a sub-merchant accepts, including the full list of business categories.'
+description: 'The values every dropdown field on a sub-merchant accepts, including every active business category.'
 openapi: '/openapi/v3-partner-merchants.json GET /partners/merchants/options/'
 ---
 
@@ -22,7 +22,7 @@ HS codes are not listed here. There are thousands of them, so look them up with 
 | nationalities | string[] | `beneficial_owners[].nationality` |
 | international_org_types | string[] | `global_company.international_org_type` |
 | monthly_avg_transaction_volumes | object[] | `global_company.monthly_avg_transaction_volume`. Each entry has a `value` to send and a `label` to show. |
-| business_categories | object[] | `global_company.business_category`. Every active category. Each entry has a `value` to send, a `label` to show, and `requires_hs_codes`, which is `true` for goods categories. |
+| business_categories | object[] | `global_company.business_category`. Every active business category. Each entry has a `value` to send, a `label` to show, and `requires_hs_codes`, which is `true` for goods categories. |
 
 <CodeGroup>
 
@@ -72,7 +72,7 @@ HS codes are not listed here. There are thousands of them, so look them up with 
 
 ## Supported values
 
-The lists below are the full set EximPe supports. The Get Merchant Options endpoint is the source of truth for accepted values; values are matched ignoring letter case. It also lists every business category that is currently active.
+The lists below are the full set EximPe supports. The Get Merchant Options endpoint is the source of truth for accepted values; values are matched ignoring letter case. It also lists every active business category.
 
 ### Organisation types
 
@@ -108,12 +108,12 @@ For `global_company.monthly_avg_transaction_volume`. Seven values, in US dollars
 For `global_company.business_category`. Send one or more slugs, comma-separated, e.g. `GOODS,SOFTWARE_CONSULTING`.
 
 <Note>
-  **Any category from the list can be used.** A sub-merchant's categories do not depend on the categories EximPe approved for your own account. Send slugs from the `business_categories` list in the response above. Labels, purpose codes and unknown slugs are refused with a `400`.
+  **Send slugs from the list.** The `business_categories` list in the response above holds every active business category. Labels, purpose codes and unknown slugs are refused with a `400`.
 </Note>
 
 A goods category (**HS codes required** below) needs at least one HS code in `global_company.hs_codes`. If no goods category is selected, leave `hs_codes` out.
 
-If you select `OTHER` or `OTHER_B2B_SERVICE`, describe the sub-merchant's business in `global_company.business_category_other`, up to 255 characters. It is required for these categories; empty or only spaces is refused with a `400`. Your own account's Other description is not copied to the sub-merchant. In the response above, Other rows carry their normal label, `Other`.
+If you select `OTHER` or `OTHER_B2B_SERVICE`, describe the sub-merchant's business in `global_company.business_category_other`, up to 255 characters. It is required for these categories; empty or only spaces is refused with a `400`. In the response above, both Other rows are labelled `Other`.
 
 | Slug | Label | Business model | HS codes required |
 |---|---|---|---|
@@ -145,7 +145,7 @@ If you select `OTHER` or `OTHER_B2B_SERVICE`, describe the sub-merchant's busine
 | `TRAVEL_MEDICAL` | Medical treatment travel | B2C | No |
 | `TRAVEL_PILGRIMAGE` | Pilgrimage travel | B2C | No |
 
-Not every slug is open to every account, and EximPe can withdraw a category from new selections. The endpoint only returns the categories you can select today.
+EximPe can withdraw a category from new selections. The endpoint only returns the categories you can select today.
 
 ### Beneficial owner types
 
