@@ -713,6 +713,7 @@
                     ],
                     "business_model": "B2C",
                     "purpose_code": "S0101",
+                    "payment_terms": null,
                     "status": "payment_successful",
                     "status_message": "Payment captured successfully",
                     "created_at": "2025-08-20T06:13:29.988329Z"
@@ -1096,6 +1097,16 @@
             "description": "FEMA/FETERS purpose code this order settles under (e.g. `S0802`). Optional. Must be active and enabled on your account. If omitted and your account has exactly one allowed purpose code, that code is used. Otherwise the order is created without one, and you supply it after payment when the `VERIFICATION_NEEDED` webhook asks for it.",
             "example": "S0802"
           },
+          "payment_terms": {
+            "type": "string",
+            "enum": [
+              "ADVANCE",
+              "POST_SERVICE"
+            ],
+            "nullable": true,
+            "description": "When the buyer pays for a service or digital good: `ADVANCE` (paid before delivery) or `POST_SERVICE` (paid after). Optional; omitted means `ADVANCE`. Applies to B2B and B2C services and digital goods payments, that is any purpose code except `S0101` and `S0102`, and never to LRS. On a physical goods order it is ignored. Advance files Payment terms \"Advance\" with the due date of delivery; Post service files \"Post download\" with no due date. On `POST_SERVICE` the due date of delivery is not needed: a `delivery_due_date` sent with it is ignored and not stored, and the request is not refused. Any other value is refused with `ERR_PAYMENT_TERMS_002`. To change the terms after the order exists, send `payment_terms` to Submit Verification Details.",
+            "example": "ADVANCE"
+          },
           "buyer": {
             "description": "The buyer paying for this order. `name`, `email`, `phone` and `address` (including `postal_code`) are required.",
             "allOf": [
@@ -1438,6 +1449,16 @@
             "nullable": true,
             "description": "FEMA/FETERS purpose code the order settles under (e.g. `S0802`), or `null` until it is known.",
             "example": "S0802"
+          },
+          "payment_terms": {
+            "type": "string",
+            "enum": [
+              "ADVANCE",
+              "POST_SERVICE"
+            ],
+            "nullable": true,
+            "description": "Payment terms of a services or digital goods order: `ADVANCE` or `POST_SERVICE`. `null` means Advance, and is also what a physical goods order returns.",
+            "example": "POST_SERVICE"
           },
           "status": {
             "type": "string",

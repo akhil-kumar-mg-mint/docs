@@ -69,11 +69,27 @@ Fields not listed as required are optional. "Conditional" means the field is req
 | return_url | string | No | Where Hosted Checkout sends the customer when the payment finishes, whatever the outcome. | Absolute URL, max 500 chars. Without it the customer sees EximPe's own result page |
 | business_model | string | No | Whether the buyer is a business or a consumer. | `B2B` or `B2C`, uppercase; derived from your KYC when omitted |
 | purpose_code | string | No | FEMA/FETERS purpose code the order settles under. | Must be active and enabled on your account (e.g. `S0802`). If omitted and your account has exactly one allowed purpose code, that code is used. Otherwise the order is created without one, and you supply it after payment when the [`VERIFICATION_NEEDED`](/api-reference/v3/webhooks/verification-needed) webhook asks for it |
+| payment_terms | string | No | When the buyer pays for a service or digital good. | `ADVANCE` or `POST_SERVICE`, case-insensitive; omitted means `ADVANCE`. Services and digital goods only. See [Payment terms](#payment-terms) |
 | buyer | object | Yes | The buyer paying for this order. `name`, `email`, `phone` and `address` (including `postal_code`) are required. | See Buyer |
 | product | object | Yes | What is being sold. | See Product |
 | invoice | object | Yes | Invoice metadata. | See Invoice |
 
 When you omit `purpose_code`, it is filled in only if your account has exactly one allowed code; otherwise the order has none until you send it after payment. Neither `business_model` nor `purpose_code` is returned by Create Order, and neither can be changed after the order is created. Read them back with [Get Order Details](/api-reference/v3/order/get).
+
+#### Payment terms
+
+`payment_terms` says when the buyer pays for a service or digital good:
+
+| Value | Meaning |
+|---|---|
+| `ADVANCE` | The buyer pays before delivery. This is the default. The payment is settled with a due date of delivery. |
+| `POST_SERVICE` | The buyer pays after the service is delivered. The due date of delivery is not needed. |
+
+- It applies to B2B and B2C services and digital goods payments. That is every purpose code except the physical goods codes `S0101` and `S0102`, and never LRS. On a physical goods order it is ignored.
+- On `POST_SERVICE`, a `delivery_due_date` sent with it is ignored and not stored. The request is not refused.
+- Advance files Payment terms "Advance" with the due date of delivery. Post service files "Post download" with no due date.
+- Any other value is refused with `ERR_ORDER_002`, and `details.payment_terms` reads `payment_terms must be ADVANCE or POST_SERVICE.`
+- [Get Order Details](/api-reference/v3/order/get) returns it. To change it later, send `payment_terms` to [Submit Payment Verification Details](/api-reference/v3/payment/submit-verification-details).
 
 #### Buyer
 

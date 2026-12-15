@@ -1,6 +1,6 @@
 ---
 title: 'Submit Payment Verification Details'
-description: 'Send a payment’s verification details — buyer, invoice and goods fields — in a single JSON call.'
+description: 'Send a payment’s verification details — buyer, invoice, goods fields and payment terms — in a single JSON call.'
 openapi: '/openapi/v3-b2b.json POST /pg/payments/{payment_id}/verification/'
 ---
 
@@ -76,6 +76,20 @@ Document codes work the same way; a goods payment is asked for `invoice`.
 <Note>
   **`type_of_goods` is not sent here.** It is part of the order's product details, declared when you create the order, and it is never listed as outstanding.
 </Note>
+
+## Payment terms
+
+A services or digital goods payment, B2B or B2C, takes one more field, `payment_terms`. It is `ADVANCE` (the buyer pays before delivery) or `POST_SERVICE` (the buyer pays after). It is optional, and omitted means `ADVANCE`.
+
+```json
+{ "fields": { "payment_terms": "POST_SERVICE" } }
+```
+
+- **Advance** files Payment terms "Advance" with the due date of delivery, so `delivery_due_date` is owed.
+- **Post service** files "Post download" with no due date. `delivery_due_date` is not owed: the requirements still list it, with `condition: ADVANCE_PAYMENT_TERMS` and `satisfied: true`. One sent with it is ignored and not stored; the call is not refused.
+- It applies to every purpose code except the physical goods codes `S0101` and `S0102`, and never to LRS. On a physical goods payment it is ignored.
+- It is listed in [Get Verification Requirements](/api-reference/v3/b2b/verification-requirements) as an optional item. It can also be set when you create the order.
+- It cannot be changed once any payment of the order is verified or in settlement.
 
 ## Sending `iec`
 
@@ -171,6 +185,8 @@ A refused send answers in the standard error envelope. `details` is keyed by the
   }
 }
 ```
+
+A `payment_terms` problem comes the same way, under `details.payment_terms`: an unknown value reads `payment_terms must be ADVANCE or POST_SERVICE.`, and a change once a payment of the order is verified or in settlement reads `A payment of this order is already verified or in settlement, so its payment terms can no longer be changed.`
 
 Some refusals carry a code of their own:
 
