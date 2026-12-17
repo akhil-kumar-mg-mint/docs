@@ -147,16 +147,17 @@
                             "provided": false
                           },
                           {
-                            "code": "declaration",
-                            "message": "The declaration the merchant affirms: the service was received and the invoice is genuine",
-                            "satisfied": false,
-                            "provided": false
-                          },
-                          {
                             "code": "buyer_date_of_incorporation",
                             "message": "Buyer date of incorporation",
                             "satisfied": false,
                             "provided": false
+                          },
+                          {
+                            "code": "payment_terms",
+                            "message": "Payment terms: ADVANCE (paid before delivery) or POST_SERVICE (paid after)",
+                            "satisfied": true,
+                            "provided": false,
+                            "optional": true
                           },
                           {
                             "code": "delivery_due_date",
@@ -445,7 +446,7 @@
                 "properties": {
                   "fields": {
                     "type": "object",
-                    "description": "Answers keyed by checklist code, e.g. `{\"buyer_city\": \"Bengaluru\", \"invoice_number\": \"INV-2026-0041\"}`. Values are strings, numbers or booleans. Dates are `YYYY-MM-DD`; `invoice_amount` is a decimal string in rupees and `declaration` is a boolean. An unknown key is a 400 rather than a silent drop \u2014 a typo you never hear about would leave the payment waiting forever for a field you believe you sent. Omit a key rather than sending null or an empty string; a blank value is also a 400.",
+                    "description": "Answers keyed by checklist code, e.g. `{\"buyer_city\": \"Bengaluru\", \"invoice_number\": \"INV-2026-0041\"}`. Values are strings, numbers or booleans. Dates are `YYYY-MM-DD`; `invoice_amount` is a decimal string in rupees. On a services or digital goods payment, `payment_terms` is `ADVANCE` or `POST_SERVICE` (optional; omitted means `ADVANCE`). On `POST_SERVICE` the due date of delivery is not needed, and a `delivery_due_date` sent with it is ignored. Advance files Payment terms \"Advance\" with the due date; Post service files \"Post download\" with no due date. `payment_terms` cannot be changed once any payment of the order is verified or in settlement (`ERR_PAYMENT_TERMS_001`), and any other value is refused with `ERR_PAYMENT_TERMS_002`. A `declaration` sent on a B2B services payment is accepted and ignored. An unknown key is a 400 rather than a silent drop \u2014 a typo you never hear about would leave the payment waiting forever for a field you believe you sent. Omit a key rather than sending null or an empty string; a blank value is also a 400.",
                     "additionalProperties": true,
                     "example": {
                       "buyer_name": "Northwind Technologies Pvt Ltd",
@@ -458,8 +459,8 @@
                       "invoice_number": "INV-2026-0041",
                       "invoice_date": "2026-08-01",
                       "invoice_amount": "125000.00",
-                      "declaration": true,
                       "buyer_date_of_incorporation": "2011-04-18",
+                      "payment_terms": "ADVANCE",
                       "delivery_due_date": "2027-03-31"
                     }
                   },
@@ -574,8 +575,8 @@
                       "invoice_number": "INV-2026-0041",
                       "invoice_date": "2026-08-01",
                       "invoice_amount": "125000.00",
-                      "declaration": true,
                       "buyer_date_of_incorporation": "2011-04-18",
+                      "payment_terms": "ADVANCE",
                       "delivery_due_date": "2027-03-31"
                     },
                     "documents": [
