@@ -25,6 +25,7 @@ It fires for all five LRS purpose codes: `S0305` and `S1107` (education), and `S
 2. **After you declare a purpose code**, if it was not known earlier. A code is often chosen at submission time, so a payment can only be recognised as LRS then; until it is, the generic events apply.
 3. **When a complete set does not pass verification.** Supplying everything the list named is not the end of it: the PAN still has to verify, the sender still has to match the account holder, and the credit still has to cover the amount. A payment that fails one of those comes back in this same event, same shape, the problem folded into the relevant entry's `message` — see [After a submit that did not pass](#after-a-submit-that-did-not-pass).
 4. **When a filed verification is sent back for changes.** A review can return a verification rather than decide it — a document is the wrong one, a field needs correcting. The payment owes something again, so it is this event that carries the ask, with the reviewer's comment in the top-level `message` — see [When a review sends it back](#when-a-review-sends-it-back). A review that **decides** the verification raises [`VERIFICATION_STATUS`](/api-reference/v3/webhooks/verification-status) instead.
+5. **When a payment's breakup is made or changes.** A payment with a [breakup](#the-breakup) gets this event when its first breakup is ready, and again each time a new one replaces it. See [When a new breakup is sent](#when-a-new-breakup-is-sent).
 
 The webhook is created **only if**:
 - Your merchant account (or parent, for sub-merchants) has a webhook URL configured
@@ -191,11 +192,60 @@ The payment, its state, and every item it still owes and why.
 }
 ```
 
+```json Travel — breakup to accept
+{
+  "event_type": "LRS_VERIFICATION_NEEDED",
+  "event_time": "2026-08-14T10:35:07.418302",
+  "version": "3.0.0",
+  "sequence_number": "550e8400-e29b-41d4-a716-446655440030",
+  "data": {
+    "payment_id": "PR5208816407",
+    "order_id": "OD7719350286",
+    "link_id": null,
+    "verification_status": "ACTION_REQUIRED",
+    "message": "LRS payment: verification details are required before settlement.",
+    "action_required_fields": [
+      { "code": "buyer_name", "message": "Buyer / remitter name" },
+      { "code": "buyer_postal_code", "message": "Buyer PIN code" },
+      { "code": "buyer_email", "message": "Buyer email" },
+      { "code": "buyer_phone", "message": "Buyer phone" },
+      { "code": "invoice_number", "message": "Invoice number" },
+      { "code": "invoice_date", "message": "Invoice date" },
+      { "code": "buyer_declaration", "message": "The LRS declaration the payer affirms: resident in India, within the LRS limit, permitted purpose" },
+      { "code": "accept_breakup", "message": "Accept the breakup" }
+    ],
+    "payment_verification_expiry": null,
+    "action_required_documents": [],
+    "breakup": {
+      "total_received_inr": "120000.00",
+      "mdr_inr": "2760.00",
+      "gst_inr": "496.80",
+      "tcs_inr": "19457.20",
+      "settle_amount_inr": "97286.00",
+      "expected_settle_inr": "116743.20",
+      "topup_needed_inr": "24000.00",
+      "mdr_rate_percent": "2.30",
+      "tcs_rate_percent": "20.00",
+      "rounding_inr": "0.00",
+      "blocked_reason": null,
+      "tcs_category": "S0306_OTHER_TRAVEL",
+      "accepted": false
+    }
+  }
+}
+```
+
 </CodeGroup>
 
 The three travel codes carry identical checklists. A travel checklist owes no documents, and lists `persons` only when your account collects traveller details.
 
-The last tab is the same payment as the first, later in its life. The buyer, invoice, remitter and `persons` fields dropped off because sending them satisfied them, and a `PAYING_FOR_SOMEONE_ELSE` item appeared, because listing a person other than the remitter in `persons` makes `relationship_declaration` owed.
+The fourth tab is the same payment as the first, later in its life. The buyer, invoice, remitter and `persons` fields dropped off because sending them satisfied them, and a `PAYING_FOR_SOMEONE_ELSE` item appeared, because listing a person other than the remitter in `persons` makes `relationship_declaration` owed.
+
+The last tab is a travel payment with a [breakup](#the-breakup). It asks for `accept_breakup` in place of `amount_to_be_settled`, and carries the `breakup` object.
+
+<Warning>
+  **`amount_to_be_settled` is being retired.** The first four tabs show LRS payments made before the breakup went live, which still ask for it. A payment with a breakup never asks for it: EximPe works out the amount to settle from what was received, and you accept it. See [The breakup](#the-breakup).
+</Warning>
 
 ---
 
@@ -268,6 +318,10 @@ The last tab is the same payment as the first, later in its life. The buyer, inv
     <ParamField path="data.payment_verification_expiry" type="string | null" required>
       `null` when there is no deadline.
     </ParamField>
+
+    <ParamField path="data.breakup" type="object | null">
+      Where the money received goes: fee, GST, TCS and the amount to be settled, plus how much more the buyer should send. `null` when the payment has no breakup — a payment made before the breakup went live, or a bank transfer whose PAN is not verified yet. See [The breakup](#the-breakup) for every key.
+    </ParamField>
   </Tab>
 
   <Tab title="Entries">
@@ -322,6 +376,61 @@ The last tab is the same payment as the first, later in its life. The buyer, inv
 ---
 
 This event lists only what is outstanding. Optional items, conditional items whose condition does not hold, and anything already supplied never appear. For the whole set, call [Get Verification Requirements](/api-reference/v3/lrs/verification-requirements), which returns the same entries plus `satisfied` and `provided`.
+
+## The breakup
+
+An LRS payment's breakup says where the money received goes. EximPe works it out from the credit as soon as the payment has a verified PAN: our fee and the GST on it, the TCS, and the amount to be settled. You do not declare the amount to settle; you accept the breakup.
+
+Our fee is charged on the whole credit, TCS included. The amount to be settled is the largest amount, to the paisa, that the credit covers once the fee, the GST and the TCS are taken out. Any paisa left over is `rounding_inr`, and stays with you.
+
+Every amount is a decimal string with two places, e.g. `"120000.00"`. Parse them as decimals, never as floats.
+
+| Key | |
+|---|---|
+| `total_received_inr` | What was received: this payment plus every top-up linked to it. |
+| `mdr_inr` | Our fee, on each credit at that credit's method rate, added up. |
+| `gst_inr` | GST on the fee, 18%. |
+| `tcs_inr` | The TCS on this remittance. |
+| `settle_amount_inr` | The amount to be settled, if you accept now. |
+| `expected_settle_inr` | What this payment alone would settle with no TCS: the first payment less its own fee and GST. Top-ups never change it. |
+| `topup_needed_inr` | **Send more**: the smallest top-up, at the first payment's method rate, that brings `settle_amount_inr` up to `expected_settle_inr`. `"0.00"` when it is there already. `null` when `blocked_reason` is `credit_too_small`. |
+| `mdr_rate_percent` | The method rate, e.g. `"2.30"`. `""` when the credits were paid at different rates. |
+| `tcs_rate_percent` | The TCS rate applied, e.g. `"20.00"`. |
+| `rounding_inr` | The paisa left over. |
+| `blocked_reason` | `null`, or why the breakup cannot be accepted: `credit_too_small` (the fee is more than what was received, so `settle_amount_inr` is `"0.00"`) or `over_lrs_limit` (`settle_amount_inr` is above ₹25,00,000, the limit for one remittance). |
+| `tcs_category` | How TCS is charged: `STANDARD`, `S0306_TOUR_PACKAGE` or `S0306_OTHER_TRAVEL`. |
+| `accepted` | `true` once this breakup is accepted. |
+
+`settle_amount_inr` + `tcs_inr` + `mdr_inr` + `gst_inr` + `rounding_inr` always equals `total_received_inr`, to the paisa.
+
+The example in the last tab above is a ₹1,20,000.00 credit for other travel (`S0306`), at a 2.30% method rate, from a buyer whose LRS this financial year is already past ₹10,00,000, so 20% TCS applies. The TCS comes out of the credit, so it settles ₹97,286.00 against the ₹1,16,743.20 it would settle with no TCS. Sending ₹24,000.00 more closes the gap:
+
+| | First payment only | After a ₹24,000.00 top-up at 2.30% |
+|---|---|---|
+| `total_received_inr` | 120000.00 | 144000.00 |
+| `mdr_inr` | 2760.00 | 3312.00 |
+| `gst_inr` | 496.80 | 596.16 |
+| `tcs_inr` | 19457.20 | 23348.64 |
+| `settle_amount_inr` | 97286.00 | 116743.20 |
+| `expected_settle_inr` | 116743.20 | 116743.20 |
+| `topup_needed_inr` | 24000.00 | 0.00 |
+
+The buyer does not have to send more. Accept with `accept_breakup: true` on [Submit Verification Details](/api-reference/v3/lrs/submit-verification-details#accepting-the-breakup) and the payment settles the `settle_amount_inr` shown, or link a top-up first with [`top_up`](/api-reference/v3/lrs/submit-verification-details#linking-a-top-up) and accept the new breakup.
+
+The breakup never shows the buyer's LRS usage, and it is the same object on [Get Payment](/api-reference/v3/payment/get).
+
+### When a new breakup is sent
+
+Until you accept, the breakup is priced live. A new one replaces it, and this event is sent again with it, when:
+
+- a top-up is linked to the payment;
+- the remitter's PAN changes;
+- another payment on the same PAN is accepted first, which changes the buyer's LRS usage;
+- the bank finds that TCS applies when it settles a payment filed with no TCS. The payment comes back to Action Required with a new breakup, usually with a send more.
+
+Linking a top-up, or a PAN change, after you accept but before the payment is in a settlement file undoes the accept. The payment returns to Action Required with a new breakup, and you accept again.
+
+When nothing that the breakup depends on changes, no new event is sent for it.
 
 ## After a submit that did not pass
 
@@ -419,7 +528,7 @@ Each refusal is reported under the code you collected it under, so a fix goes ba
 | `buyer_declaration` | The declaration was not affirmed. | Re-send it once the payer has consented. |
 | `persons` | The remitter is not the person the remittance is for, so that person has to be named. | Send that person in the `persons` list, with their name, relation to the remitter and date of birth — and, where the purpose code asks for it, passport number. |
 | `purpose_code` | The code is not one this account may use, or not one we recognise. | Declared on the order — use an enabled, recognised code. |
-| `derived_amount_credit_too_small` | The credit is too small to settle. | The buyer has to send a larger amount. |
+| `derived_amount_credit_too_small` | The credit is too small to settle. Retired: only payments made before the breakup went live, on accounts where EximPe derived the amount to settle, can get it. | The buyer has to send a larger amount. |
 | A document code | Appears in `action_required_documents`. | Upload the file again and re-submit its `ref`. |
 
 Any other checklist code can also appear, with that item's label as `message`.
@@ -511,6 +620,9 @@ The reverse also happens: answering the remitter identity fields removes them fr
   </Step>
   <Step title="Send the fields and the refs">
     [Submit Verification Details](/api-reference/v3/lrs/submit-verification-details) takes fields and document refs in one call. Partial sends are merged, so you can send as things arrive.
+  </Step>
+  <Step title="Accept the breakup">
+    When `accept_breakup` is listed, check the `breakup` and collect any send more you want, then send `accept_breakup: true` on the same call. It can ride with the fields and refs. See [Accepting the breakup](/api-reference/v3/lrs/submit-verification-details#accepting-the-breakup).
   </Step>
   <Step title="Read what is left">
     The response carries `outstanding` — the codes still owed after that write. When it is empty and `status` is `in_review`, the payment is with us.

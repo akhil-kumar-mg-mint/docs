@@ -4,6 +4,22 @@ description: 'Quote the TCS due and the all-in total a buyer pays for a proposed
 openapi: '/openapi/v3/openapi.json POST /pg/lrs/quote/'
 ---
 
+## How the fee is charged
+
+Our fee (MDR) and the GST on it are charged on the **whole amount the buyer pays**, TCS included. `total_payable_inr` is the amount that leaves `amount` to settle once the fee, the GST and the TCS come out of it. TCS is still charged on `amount` alone.
+
+For example, a remittance of ₹97,286.00 for other travel (`S0306`), from a buyer whose LRS this financial year is already past ₹10,00,000, at a fee rate of 2.30%:
+
+| | |
+|---|---|
+| `amount` | ₹97,286.00 |
+| TCS, 20% of `amount` (`tcs_inr`) | ₹19,457.20 |
+| Fee, 2.30% of ₹1,20,000.00 | ₹2,760.00 |
+| GST on the fee, 18% | ₹496.80 |
+| `total_payable_inr` | ₹1,20,000.00 |
+
+A payment of that total gets a [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup) whose `settle_amount_inr` is ₹97,286.00, the amount you quoted. The fee and GST are not itemised in the quote's response.
+
 ## Errors
 
 Every refusal uses the standard envelope and carries `40359` `Invalid LRS request.` — a malformed body and a refused quote alike. `details` is keyed by the request field the refusal is about, the same way [Create Order](/api-reference/v3/order/create) keys a bad field, so read the key and fix that field before retrying.
@@ -16,7 +32,7 @@ Every refusal uses the standard envelope and carries `40359` `Invalid LRS reques
 | `{"purpose_code": "The S0306 travel type (tour package or other travel) is not configured for this account, ..."}` | `S0306` is priced by your account's travel type, and none is set. Contact EximPe. |
 | `{"pan": "PAN is not verified. Verify the PAN before making an LRS request."}` | Call [Verify PAN](/api-reference/v3/lrs/verify-pan) first. |
 | `{"payment_id": "Payment is not in a state that accepts verification details. Payment not found."}` | No such payment for this merchant — the same answer whether it does not exist or belongs to someone else. |
-| A string: `"The amount to be settled is derived from the credit for this merchant, so there is no amount to quote."` | Your account settles an amount derived from the credit, so there is nothing to quote. This is about the account, not a field. |
+| A string: `"The amount to be settled is derived from the credit for this merchant, so there is no amount to quote."` | Your account settles an amount derived from the credit, so there is nothing to quote. This is about the account, not a field. Retired: since the breakup went live every account can quote, and this refusal is no longer returned. |
 
 ```json Purpose code not enabled
 {

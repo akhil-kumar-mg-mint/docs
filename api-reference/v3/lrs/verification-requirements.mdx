@@ -570,7 +570,8 @@ On the light B2C set `invoice_date` is optional.
 | `remitter_pan` | Remitter PAN |
 | `remitter_dob` | Remitter date of birth, as per PAN |
 | `buyer_declaration` | One affirmation covering all three LRS claims — send `true` once the payer has affirmed the wording in `message` |
-| `amount_to_be_settled` | The amount to settle for this payment, in INR |
+| `amount_to_be_settled` | The amount to settle for this payment, in INR. Retired: only on payments made before the breakup went live |
+| `accept_breakup` | Accept the breakup. Only on a payment with a [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup), in place of `amount_to_be_settled`. Satisfied once the latest breakup is accepted. Send it as the top-level `accept_breakup: true`, not inside `fields` — see [Accepting the breakup](/api-reference/v3/lrs/submit-verification-details#accepting-the-breakup) |
 | `persons` | The people on the remittance. Education: exactly one, the student. Travel: every traveller, but only if your account collects traveller details. See [Persons](/api-reference/v3/lrs/submit-verification-details#persons) |
 
 <Note>
@@ -578,6 +579,10 @@ On the light B2C set `invoice_date` is optional.
 </Note>
 
 If `amount_to_be_settled` is not on your checklist, do not send it.
+
+<Warning>
+  **`amount_to_be_settled` and the derived amount are being retired.** An LRS payment made since the breakup went live has a breakup: EximPe works out the amount to settle from what was received, its checklist lists `accept_breakup` instead of `amount_to_be_settled`, and you accept. Sending `amount_to_be_settled` on such a payment is ignored with the warning `AMOUNT_TO_BE_SETTLED_IGNORED` for 30 days after the breakup goes live, then refused. The amount EximPe derived from the credit for some accounts no longer applies to these payments either. Payments made before keep the old items until they settle. See [Retired fields](/api-reference/v3/lrs/submit-verification-details#retired-fields).
+</Warning>
 
 Documents, per purpose code:
 
