@@ -122,7 +122,7 @@ When TCS applies, the breakup settles less than the payment would without it. **
 
 Sending more is optional. Either:
 
-- **Top up.** The buyer pays the send-more amount as a further payment, and you link it to this one with [`top_up`](/api-reference/v3/lrs/submit-verification-details#top-ups-on-a-payment-with-a-breakup). A new breakup comes back in the response and on the webhook. A top-up must be from the same buyer PAN, for the same purpose code and in the same financial year, and can be linked until the payment is in a settlement file. A credit that arrives after that, or in another financial year, cannot be linked and is refunded in full.
+- **Top up.** The buyer pays the send-more amount as a further payment, and you link it to this one with [`top_up`](/api-reference/v3/lrs/submit-verification-details#top-ups-and-the-breakup). A new breakup comes back in the response and on the webhook. A top-up must be from the same buyer PAN, for the same purpose code and in the same financial year, and can be linked until the payment is in a settlement file. A credit that arrives after that, or in another financial year, cannot be linked and is refunded in full.
 - **Accept as it is.** The payment settles the lower amount shown.
 
 ### Accept
@@ -134,15 +134,11 @@ Every payment with a breakup waits in Action Required, with the checklist item `
 - A new breakup replaces the one you accepted, and you accept again, when a top-up is linked or the PAN changes before the payment is in a settlement file, or when the bank finds TCS applies at settlement.
 - A breakup that settles nothing, or settles more than ₹25,00,000, cannot be accepted. The payment is refunded.
 
-<Note>
-  **`amount_to_be_settled` is retired.** Payments with a breakup never ask for it. Sending it is ignored with a warning for 30 days after the breakup goes live, then refused. The amount EximPe derived from the credit for some accounts is retired the same way. LRS payments made before the breakup went live finish under the old rules.
-</Note>
-
 ## What a payment needs, by purpose code
 
 Everything else on this page — who may pay, the limit, the declaration, the tax — is the same for every LRS payment. This is the only part that varies, and it varies by **purpose code**.
 
-**Common to every LRS payment.** The buyer's name, PIN code and contact (street address, city and state are optional); the invoice number and date; the remitter's PAN and date of birth; `buyer_declaration`; and accepting the [breakup](#the-breakup-what-settles) (`accept_breakup`). Every LRS purpose code asks for these. Payments made before the breakup went live ask for `amount_to_be_settled`, what is to be settled, instead; it is retired. [Get Verification Requirements](/api-reference/v3/lrs/verification-requirements) is the authoritative list for any given payment.
+**Common to every LRS payment.** The buyer's name, PIN code and contact (street address, city and state are optional); the invoice number and date; the remitter's PAN and date of birth; `buyer_declaration`; and accepting the [breakup](#the-breakup-what-settles) (`accept_breakup`). Every LRS purpose code asks for these. [Get Verification Requirements](/api-reference/v3/lrs/verification-requirements) is the authoritative list for any given payment.
 
 The remitter's *name* is not among them: [Verify PAN](/api-reference/v3/lrs/verify-pan) records it, and that call is a prerequisite of quoting or submitting. Nor is the TCS — we quote it, [Quote LRS Amount](/api-reference/v3/lrs/quote) tells you what to collect, and the credit is checked against our own figure.
 

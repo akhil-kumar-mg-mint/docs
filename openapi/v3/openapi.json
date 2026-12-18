@@ -3660,8 +3660,8 @@
                             "provided": false
                           },
                           {
-                            "code": "amount_to_be_settled",
-                            "message": "Amount to be settled for this payment, in INR",
+                            "code": "accept_breakup",
+                            "message": "Accept the breakup",
                             "satisfied": false,
                             "provided": false
                           },
@@ -3832,7 +3832,7 @@
                 "properties": {
                   "fields": {
                     "type": "object",
-                    "description": "Answers keyed by checklist code, e.g. `{\"remitter_pan\": \"ABCPK1234F\", \"buyer_city\": \"Bengaluru\"}`. Values are strings, numbers or booleans. Dates are `YYYY-MM-DD`; the amount (`amount_to_be_settled`) is a decimal string in rupees. An unknown key is a 400 rather than a silent drop — a typo you never hear about would leave the payment waiting forever for a field you believe you sent. Omit a key rather than sending null or an empty string; a blank value is also a 400, except `buyer_address_line_1`, `buyer_city` and `buyer_state` on an LRS or B2C checklist, where they are optional and a blank is ignored.",
+                    "description": "Answers keyed by checklist code, e.g. `{\"remitter_pan\": \"ABCPK1234F\", \"buyer_city\": \"Bengaluru\"}`. Values are strings, numbers or booleans. Dates are `YYYY-MM-DD`. An unknown key is a 400 rather than a silent drop — a typo you never hear about would leave the payment waiting forever for a field you believe you sent. Omit a key rather than sending null or an empty string; a blank value is also a 400, except `buyer_address_line_1`, `buyer_city` and `buyer_state` on an LRS or B2C checklist, where they are optional and a blank is ignored.",
                     "additionalProperties": true,
                     "example": {
                       "buyer_name": "Acme Imports Pvt Ltd",
@@ -4034,7 +4034,7 @@
                               "items": {
                                 "type": "string"
                               },
-                              "description": "What verification still wants — these are not checklist codes. One of `purpose_code`, `remitter.pan`, `declarations`, `primary_person`, `tcs`, `outstanding` (a shortfall), `derived_amount_credit_too_small` (the credit is too small to settle), or `documents.<type>` for a document still wanted, e.g. `documents.passport`. The purpose-code and PAN verdicts are reached before anything else is checked, so they carry exactly one entry; `SENDER_NAME_MISMATCH` and a null reason can carry several.",
+                              "description": "What verification still wants — these are not checklist codes. One of `purpose_code`, `remitter.pan`, `declarations`, `primary_person`, `tcs`, `outstanding` (a shortfall), or `documents.<type>` for a document still wanted, e.g. `documents.passport`. The purpose-code and PAN verdicts are reached before anything else is checked, so they carry exactly one entry; `SENDER_NAME_MISMATCH` and a null reason can carry several.",
                               "example": [
                                 "purpose_code"
                               ]

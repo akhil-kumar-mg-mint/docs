@@ -90,7 +90,7 @@ The payment, its state, and every item it still owes and why.
       { "code": "remitter_pan", "message": "Remitter PAN" },
       { "code": "remitter_dob", "message": "Remitter date of birth (as per PAN)" },
       { "code": "buyer_declaration", "message": "The LRS declaration the payer affirms: resident in India, within the LRS limit, permitted purpose" },
-      { "code": "amount_to_be_settled", "message": "Amount to be settled for this payment, in INR" },
+      { "code": "accept_breakup", "message": "Accept the breakup" },
       { "code": "persons", "message": "The person this remittance is for" }
     ],
     "payment_verification_expiry": null,
@@ -125,7 +125,7 @@ The payment, its state, and every item it still owes and why.
       { "code": "remitter_pan", "message": "Remitter PAN" },
       { "code": "remitter_dob", "message": "Remitter date of birth (as per PAN)" },
       { "code": "buyer_declaration", "message": "The LRS declaration the payer affirms: resident in India, within the LRS limit, permitted purpose" },
-      { "code": "amount_to_be_settled", "message": "Amount to be settled for this payment, in INR" },
+      { "code": "accept_breakup", "message": "Accept the breakup" },
       { "code": "persons", "message": "The person this remittance is for" }
     ],
     "payment_verification_expiry": null,
@@ -159,7 +159,7 @@ The payment, its state, and every item it still owes and why.
       { "code": "remitter_pan", "message": "Remitter PAN" },
       { "code": "remitter_dob", "message": "Remitter date of birth (as per PAN)" },
       { "code": "buyer_declaration", "message": "The LRS declaration the payer affirms: resident in India, within the LRS limit, permitted purpose" },
-      { "code": "amount_to_be_settled", "message": "Amount to be settled for this payment, in INR" },
+      { "code": "accept_breakup", "message": "Accept the breakup" },
       { "code": "persons", "message": "Travellers on this remittance", "condition": "PASSENGER_DETAILS_LEVEL" }
     ],
     "payment_verification_expiry": null,
@@ -181,7 +181,7 @@ The payment, its state, and every item it still owes and why.
     "verification_status": "ACTION_REQUIRED",
     "message": "LRS payment: verification details are required before settlement.",
     "action_required_fields": [
-      { "code": "amount_to_be_settled", "message": "Amount to be settled for this payment, in INR" }
+      { "code": "accept_breakup", "message": "Accept the breakup" }
     ],
     "payment_verification_expiry": null,
     "action_required_documents": [
@@ -241,11 +241,7 @@ The three travel codes carry identical checklists. A travel checklist owes no do
 
 The fourth tab is the same payment as the first, later in its life. The buyer, invoice, remitter and `persons` fields dropped off because sending them satisfied them, and a `PAYING_FOR_SOMEONE_ELSE` item appeared, because listing a person other than the remitter in `persons` makes `relationship_declaration` owed.
 
-The last tab is a travel payment with a [breakup](#the-breakup). It asks for `accept_breakup` in place of `amount_to_be_settled`, and carries the `breakup` object.
-
-<Warning>
-  **`amount_to_be_settled` is being retired.** The first four tabs show LRS payments made before the breakup went live, which still ask for it. A payment with a breakup never asks for it: EximPe works out the amount to settle from what was received, and you accept it. See [The breakup](#the-breakup).
-</Warning>
+Every tab asks for `accept_breakup`: EximPe works out the amount to settle from what was received, and you accept it. The last tab also shows the `breakup` object, which the first four leave out for brevity; see [The breakup](#the-breakup).
 
 ---
 
@@ -320,7 +316,7 @@ The last tab is a travel payment with a [breakup](#the-breakup). It asks for `ac
     </ParamField>
 
     <ParamField path="data.breakup" type="object | null">
-      Where the money received goes: fee, GST, TCS and the amount to be settled, plus how much more the buyer should send. Always present: `null` when the payment has no breakup — a payment made before the breakup went live, or a bank transfer whose PAN is not verified yet. See [The breakup](#the-breakup) for every key.
+      Where the money received goes: fee, GST, TCS and the amount to be settled, plus how much more the buyer should send. Always present: `null` when the payment has no breakup yet — a bank transfer whose PAN is not verified yet. See [The breakup](#the-breakup) for every key.
     </ParamField>
   </Tab>
 
@@ -528,7 +524,6 @@ Each refusal is reported under the code you collected it under, so a fix goes ba
 | `buyer_declaration` | The declaration was not affirmed. | Re-send it once the payer has consented. |
 | `persons` | The remitter is not the person the remittance is for, so that person has to be named. | Send that person in the `persons` list, with their name, relation to the remitter and date of birth — and, where the purpose code asks for it, passport number. |
 | `purpose_code` | The code is not one this account may use, or not one we recognise. | Declared on the order — use an enabled, recognised code. |
-| `derived_amount_credit_too_small` | The credit is too small to settle. Retired: only payments made before the breakup went live, on accounts where EximPe derived the amount to settle, can get it. | The buyer has to send a larger amount. |
 | A document code | Appears in `action_required_documents`. | Upload the file again and re-submit its `ref`. |
 
 Any other checklist code can also appear, with that item's label as `message`.

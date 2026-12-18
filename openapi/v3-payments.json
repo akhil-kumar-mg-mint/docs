@@ -1129,7 +1129,7 @@
       "v3_LrsBreakup": {
         "type": "object",
         "nullable": true,
-        "description": "Where the money received on an LRS payment goes: our fee, the GST on it, the TCS, the amount to be settled, and how much more the buyer should send. Always present; `null` when the payment has none (not LRS, an LRS payment made before the breakup went live, or a bank transfer whose PAN is not verified yet). Amounts are decimal strings with two places. `settle_amount_inr` + `tcs_inr` + `mdr_inr` + `gst_inr` + `rounding_inr` equals `total_received_inr`. See the `LRS_VERIFICATION_NEEDED` webhook for how it is worked out.",
+        "description": "Where the money received on an LRS payment goes: our fee, the GST on it, the TCS, the amount to be settled, and how much more the buyer should send. Always present; `null` when the payment has none (not LRS, or a bank transfer whose PAN is not verified yet). Amounts are decimal strings with two places. `settle_amount_inr` + `tcs_inr` + `mdr_inr` + `gst_inr` + `rounding_inr` equals `total_received_inr`. See the `LRS_VERIFICATION_NEEDED` webhook for how it is worked out.",
         "required": [
           "total_received_inr",
           "mdr_inr",

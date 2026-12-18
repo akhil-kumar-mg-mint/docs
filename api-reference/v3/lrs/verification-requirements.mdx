@@ -127,8 +127,8 @@ Example responses: an education payment with nothing supplied yet, a payment not
         "provided": false
       },
       {
-        "code": "amount_to_be_settled",
-        "message": "Amount to be settled for this payment, in INR",
+        "code": "accept_breakup",
+        "message": "Accept the breakup",
         "satisfied": false,
         "provided": false
       },
@@ -301,8 +301,8 @@ Example responses: an education payment with nothing supplied yet, a payment not
         "provided": false
       },
       {
-        "code": "amount_to_be_settled",
-        "message": "Amount to be settled for this payment, in INR",
+        "code": "accept_breakup",
+        "message": "Accept the breakup",
         "satisfied": false,
         "provided": false
       },
@@ -563,26 +563,19 @@ On the light B2C set `invoice_date` is optional.
 
 ### LRS checklists
 
-`S0305`, `S1107`, `S0303`, `S0304` and `S0306` add the remitter's verified identity, the declaration and the amounts:
+`S0305`, `S1107`, `S0303`, `S0304` and `S0306` add the remitter's verified identity, the declaration and the breakup accept:
 
 | Code | Asks for |
 |---|---|
 | `remitter_pan` | Remitter PAN |
 | `remitter_dob` | Remitter date of birth, as per PAN |
 | `buyer_declaration` | One affirmation covering all three LRS claims — send `true` once the payer has affirmed the wording in `message` |
-| `amount_to_be_settled` | The amount to settle for this payment, in INR. Retired: only on payments made before the breakup went live |
-| `accept_breakup` | Accept the breakup. Only on a payment with a [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup), in place of `amount_to_be_settled`. Satisfied once the latest breakup is accepted. Send it as the top-level `accept_breakup: true`, not inside `fields` — see [Accepting the breakup](/api-reference/v3/lrs/submit-verification-details#accepting-the-breakup) |
+| `accept_breakup` | Accept the [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup): EximPe works out the amount to settle from what was received, and you accept it. Satisfied once the latest breakup is accepted. Send it as the top-level `accept_breakup: true`, not inside `fields` — see [Accepting the breakup](/api-reference/v3/lrs/submit-verification-details#accepting-the-breakup) |
 | `persons` | The people on the remittance. Education: exactly one, the student. Travel: every traveller, but only if your account collects traveller details. See [Persons](/api-reference/v3/lrs/submit-verification-details#persons) |
 
 <Note>
   **The remitter's name is not on this list, and neither is the TCS.** The name comes from [Verify PAN](/api-reference/v3/lrs/verify-pan), which you call before you can quote or submit — it is already on file under the PAN you declare. The TCS is the figure we quote against the payer's year-to-date LRS usage; [Quote LRS Amount](/api-reference/v3/lrs/quote) tells you what to collect, and the credit is checked against it. Neither is yours to re-declare here.
 </Note>
-
-If `amount_to_be_settled` is not on your checklist, do not send it.
-
-<Warning>
-  **`amount_to_be_settled` and the derived amount are being retired.** An LRS payment made since the breakup went live has a breakup: EximPe works out the amount to settle from what was received, its checklist lists `accept_breakup` instead of `amount_to_be_settled`, and you accept. Sending `amount_to_be_settled` on such a payment is ignored with the warning `AMOUNT_TO_BE_SETTLED_IGNORED` for 30 days after the breakup goes live, then refused. The amount EximPe derived from the credit for some accounts no longer applies to these payments either. Payments made before keep the old items until they settle. See [Retired fields](/api-reference/v3/lrs/submit-verification-details#retired-fields).
-</Warning>
 
 Documents, per purpose code:
 

@@ -32,7 +32,6 @@ Every refusal uses the standard envelope and carries `40359` `Invalid LRS reques
 | `{"purpose_code": "The S0306 travel type (tour package or other travel) is not configured for this account, ..."}` | `S0306` is priced by your account's travel type, and none is set. Contact EximPe. |
 | `{"pan": "PAN is not verified. Verify the PAN before making an LRS request."}` | Call [Verify PAN](/api-reference/v3/lrs/verify-pan) first. |
 | `{"payment_id": "Payment is not in a state that accepts verification details. Payment not found."}` | No such payment for this merchant — the same answer whether it does not exist or belongs to someone else. |
-| A string: `"The amount to be settled is derived from the credit for this merchant, so there is no amount to quote."` | Your account settles an amount derived from the credit, so there is nothing to quote. This is about the account, not a field. Retired: since the breakup went live every account can quote, and this refusal is no longer returned. |
 
 ```json Purpose code not enabled
 {
