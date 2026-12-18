@@ -142,7 +142,7 @@ Send three fields today and two tomorrow and you have sent five. Nothing you sen
 
 ### LRS payments with a breakup
 
-An LRS payment with a [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup) is accepted on this call: send `accept_breakup: true` beside `fields`. Its response carries two more keys:
+An LRS payment with a [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup) is accepted on this call: send `accept_breakup: true` beside `fields`. Every LRS response carries two more keys:
 
 | Key | |
 |---|---|
@@ -153,8 +153,8 @@ The warning codes are:
 
 | `code` | `field` | When |
 |---|---|---|
-| `AMOUNT_TO_BE_SETTLED_IGNORED` | `amount_to_be_settled` | You sent `amount_to_be_settled` on a payment with a breakup. It was ignored. |
-| `TCS_IGNORED` | `tcs` | You sent `tcs` on a payment with a breakup. It was ignored. |
+| `AMOUNT_TO_BE_SETTLED_IGNORED` | `fields.amount_to_be_settled` | You sent `amount_to_be_settled` on a payment with a breakup. It was ignored. |
+| `TCS_IGNORED` | `fields.tcs` | You sent `tcs` on a payment with a breakup. It was ignored. |
 
 Both fields are retired on payments with a breakup: they are ignored with a warning for 30 days after the breakup goes live, and then refused. See [Retired fields](/api-reference/v3/lrs/submit-verification-details#retired-fields).
 
@@ -201,6 +201,7 @@ Some refusals carry a code of their own:
 | `400` | `ERR_LRS_MERCHANT_047` | The payment is a top-up; send details on the payment it tops up. |
 | `400` | `ERR_LRS_MERCHANT_022` | `amount_to_be_settled` was sent, but EximPe works it out for your account; leave it out. Retired with the derived amount: it applies only to LRS payments made before the breakup went live. |
 | `400` | `40355` | The details could not be processed. `details` says why. |
+| `400` | `ERR_LRS_NO_BREAKUP` | `accept_breakup: true` was sent, but the payment has no breakup yet. Accept once it arrives. |
 | `422` | `ERR_LRS_CREDIT_TOO_SMALL` | `accept_breakup: true` was sent, but the breakup settles ₹0.00 (`blocked_reason` `credit_too_small`). Nothing is filed. |
 | `422` | `ERR_LRS_OVER_LIMIT` | `accept_breakup: true` was sent, but the breakup settles more than ₹25,00,000 (`blocked_reason` `over_lrs_limit`). Nothing is filed. |
 | `422` | `ERR_LRS_REFUND_NEEDED` | `accept_breakup: true` was sent on a credit that could not be linked as a top-up and is to be refunded in full. Nothing is filed. |

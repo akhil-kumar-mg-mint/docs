@@ -3138,7 +3138,7 @@
     "/pg/lrs/quote/": {
       "post": {
         "summary": "Quote TCS and all-in total for a remittance",
-        "description": "Given a verified PAN, a proposed remittance amount (INR) and the LRS purpose code, returns the TCS due and the all-in total the buyer pays. TCS depends on the purpose code. For `S0303`, `S0304`, `S0305` and `S1107` it is nil up to ₹10,00,000 of cumulative LRS this financial year and 2% on the slice above it. `S0306` is priced by your account's travel type: a tour package is taxed 2% of the whole amount from the first rupee; other travel is nil up to ₹10,00,000 and 20% on the slice above it. The ₹10,00,000 threshold is measured on the remittance amount against EximPe's own LRS counter — there is no buyer self-declaration. The tax itself is charged on `amount` — EximPe's fee and the GST on it are billed on top and do not reduce the taxable base — and the all-in total is `amount` + fee + GST + TCS. This quotes against the LRS usage visible to us and reserves nothing. Requires a verified PAN.\n\n**PSP callers must send `X-Merchant-ID`** naming the settling sub-merchant — LRS is always scoped to the settling entity, never the PSP.",
+        "description": "Given a verified PAN, a proposed remittance amount (INR) and the LRS purpose code, returns the TCS due and the all-in total the buyer pays. TCS depends on the purpose code. For `S0303`, `S0304`, `S0305` and `S1107` it is nil up to ₹10,00,000 of cumulative LRS this financial year and 2% on the slice above it. `S0306` is priced by your account's travel type: a tour package is taxed 2% of the whole amount from the first rupee; other travel is nil up to ₹10,00,000 and 20% on the slice above it. The ₹10,00,000 threshold is measured on the remittance amount against EximPe's own LRS counter — there is no buyer self-declaration. The tax itself is charged on `amount` — EximPe's fee and the GST on it are billed on top and do not reduce the taxable base — and the all-in total is `amount` + fee + GST + TCS. The fee is charged on the whole all-in total, TCS included, so a payment of `total_payable_inr` gets a breakup whose `settle_amount_inr` is `amount`. This quotes against the LRS usage visible to us and reserves nothing. Requires a verified PAN.\n\n**PSP callers must send `X-Merchant-ID`** naming the settling sub-merchant — LRS is always scoped to the settling entity, never the PSP.",
         "tags": [
           "LRS"
         ],
@@ -3257,7 +3257,7 @@
                         },
                         "total_payable_inr": {
                           "type": "string",
-                          "description": "All-in total the buyer pays: remittance + EximPe's fee + GST on that fee + TCS. Collect exactly this — the fee and GST are not itemised in the response. `null` when `refusal_reason` is set.",
+                          "description": "All-in total the buyer pays: remittance + EximPe's fee + GST on that fee + TCS. The fee is charged on this whole total, TCS included. Collect exactly this — the fee and GST are not itemised in the response. `null` when `refusal_reason` is set.",
                           "example": "1211080.00",
                           "nullable": true
                         },

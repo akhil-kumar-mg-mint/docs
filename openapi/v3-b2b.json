@@ -555,6 +555,12 @@
                     "example": [
                       "PR2799500942"
                     ]
+                  },
+                  "accept_breakup": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "LRS only, on a payment with a breakup. `true` accepts the payment's latest breakup, worked out again on this call with that day's TCS rate and financial year; the 200 response's `breakup` is the one accepted. Fields, documents and persons in the same call are saved first. A call that carries `top_up` never accepts, even with `true`: it links and returns the new breakup. Accepting again answers 200 and changes nothing. A breakup that cannot be accepted answers 422 (`ERR_LRS_CREDIT_TOO_SMALL`, `ERR_LRS_OVER_LIMIT`, `ERR_LRS_REFUND_NEEDED`); a payment with no breakup yet answers 400 `ERR_LRS_NO_BREAKUP`.",
+                    "example": true
                   }
                 }
               },
@@ -589,7 +595,7 @@
                 },
                 "lrs": {
                   "summary": "LRS (S0305, education \u2014 study abroad)",
-                  "description": "A complete LRS body: the remitter's identity, the declaration, the amount to be settled, the student as the one person, and the documents `S0305` asks for. `invoice_amount` and `declaration` are not asked for on an LRS payment.",
+                  "description": "A complete LRS body: the remitter's identity, the declaration, the amount to be settled, the student as the one person, and the documents `S0305` asks for. `invoice_amount` and `declaration` are not asked for on an LRS payment. This body is for an LRS payment made before the breakup went live: `amount_to_be_settled` is retired on payments with a breakup (see the next example).",
                   "value": {
                     "fields": {
                       "buyer_name": "Ravi Kumar",
@@ -633,6 +639,25 @@
                         "ref": "<ref from Upload Document>"
                       }
                     ],
+                    "finalize": true
+                  }
+                },
+                "lrs_accept_breakup": {
+                  "summary": "LRS with a breakup (S0306, other travel) \u2014 accept",
+                  "description": "A payment with a breakup asks for `accept_breakup` in place of `amount_to_be_settled`. Send `accept_breakup: true` beside `fields`, with the rest of the details or on its own.",
+                  "value": {
+                    "fields": {
+                      "buyer_name": "Rahul Sharma",
+                      "buyer_postal_code": "560038",
+                      "buyer_email": "rahul.sharma@example.com",
+                      "buyer_phone": "+919876543210",
+                      "invoice_number": "INV-2026-0187",
+                      "invoice_date": "2026-10-15",
+                      "remitter_pan": "ABCPK1234F",
+                      "remitter_dob": "1985-04-12",
+                      "buyer_declaration": true
+                    },
+                    "accept_breakup": true,
                     "finalize": true
                   }
                 }
@@ -720,7 +745,7 @@
                               "items": {
                                 "type": "string"
                               },
-                              "description": "What verification still wants \u2014 these are not checklist codes. One of `purpose_code`, `remitter.pan`, `declarations`, `primary_person`, `tcs`, `outstanding` (a shortfall), `derived_amount_credit_too_small` (the credit is too small to settle), or `documents.<type>` for a document still wanted, e.g. `documents.passport`. The purpose-code and PAN verdicts are reached before anything else is checked, so they carry exactly one entry; `SENDER_NAME_MISMATCH` and a null reason can carry several.",
+                              "description": "What verification still wants \u2014 these are not checklist codes. One of `purpose_code`, `remitter.pan`, `declarations`, `primary_person`, `tcs`, `outstanding` (a shortfall), `derived_amount_credit_too_small` (the credit is too small to settle; retired, only on LRS payments made before the breakup went live), or `documents.<type>` for a document still wanted, e.g. `documents.passport`. The purpose-code and PAN verdicts are reached before anything else is checked, so they carry exactly one entry; `SENDER_NAME_MISMATCH` and a null reason can carry several.",
                               "example": [
                                 "purpose_code"
                               ]
@@ -731,6 +756,47 @@
                               "example": "0.00"
                             }
                           }
+                        },
+                        "breakup": {
+                          "allOf": [
+                            {
+                              "$ref": "#/components/schemas/v3_LrsBreakup"
+                            }
+                          ],
+                          "nullable": true,
+                          "description": "LRS payments only, always present on them. The payment's breakup after this call: the one accepted (`accepted: true`) when this call accepted it, the new one when this call linked a top-up, else the current one. `null` when the payment has no breakup (made before the breakup went live, or a bank transfer whose PAN is not verified yet). Absent on non-LRS payments."
+                        },
+                        "warnings": {
+                          "type": "array",
+                          "description": "LRS payments only, always present on them; `[]` when there is nothing to warn about. A warning never stops the call. On a payment with a breakup, a retired key sent in `fields` is ignored with a warning for 30 days after the breakup goes live, then refused with a 400. Branch on `code`, not `message`.",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "code",
+                              "field",
+                              "message"
+                            ],
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "AMOUNT_TO_BE_SETTLED_IGNORED",
+                                  "TCS_IGNORED"
+                                ],
+                                "example": "AMOUNT_TO_BE_SETTLED_IGNORED"
+                              },
+                              "field": {
+                                "type": "string",
+                                "description": "The key as sent: `fields.amount_to_be_settled` or `fields.tcs`.",
+                                "example": "fields.amount_to_be_settled"
+                              },
+                              "message": {
+                                "type": "string",
+                                "example": "amount_to_be_settled is no longer used on this payment: the amount to be settled comes from the breakup. Accept the breakup with accept_breakup instead."
+                              }
+                            }
+                          },
+                          "example": []
                         }
                       }
                     }
@@ -764,6 +830,41 @@
                         "payment_id": "PR6938527534",
                         "status": "in_review",
                         "outstanding": []
+                      }
+                    }
+                  },
+                  "breakup_accepted": {
+                    "summary": "in_review \u2014 breakup accepted and filed",
+                    "description": "An LRS payment with a breakup, accepted on this call with every other item in. `breakup` is the one accepted and filed. The call also sent `amount_to_be_settled`, which was ignored with a warning.",
+                    "value": {
+                      "success": true,
+                      "message": "Verification details received",
+                      "data": {
+                        "payment_id": "PR5208816407",
+                        "status": "in_review",
+                        "outstanding": [],
+                        "breakup": {
+                          "total_received_inr": "120000.00",
+                          "mdr_inr": "2760.00",
+                          "gst_inr": "496.80",
+                          "tcs_inr": "19457.20",
+                          "settle_amount_inr": "97286.00",
+                          "expected_settle_inr": "116743.20",
+                          "topup_needed_inr": "24000.00",
+                          "mdr_rate_percent": "2.30",
+                          "tcs_rate_percent": "20.00",
+                          "rounding_inr": "0.00",
+                          "blocked_reason": null,
+                          "tcs_category": "S0306_OTHER_TRAVEL",
+                          "accepted": true
+                        },
+                        "warnings": [
+                          {
+                            "code": "AMOUNT_TO_BE_SETTLED_IGNORED",
+                            "field": "fields.amount_to_be_settled",
+                            "message": "amount_to_be_settled is no longer used on this payment: the amount to be settled comes from the breakup. Accept the breakup with accept_breakup instead."
+                          }
+                        ]
                       }
                     }
                   },
@@ -897,6 +998,76 @@
                         "details": {
                           "buyer_city": "Blank value; omit the key instead."
                         }
+                      }
+                    }
+                  },
+                  "no_breakup": {
+                    "summary": "accept_breakup sent before the payment has a breakup",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "ERR_LRS_NO_BREAKUP",
+                        "message": "This payment has no breakup to accept yet. A breakup is made once the payment is captured and its remitter PAN is verified.",
+                        "details": {}
+                      }
+                    }
+                  },
+                  "retired_field_refused": {
+                    "summary": "A retired field after the 30 days",
+                    "description": "On a payment with a breakup, `amount_to_be_settled` (or `tcs`) sent more than 30 days after the breakup went live is refused.",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40359,
+                        "message": "Invalid LRS request.",
+                        "details": {
+                          "amount_to_be_settled": "amount_to_be_settled is no longer used on this payment: the amount to be settled comes from the breakup. Accept the breakup with accept_breakup instead."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`accept_breakup: true` was sent, but the breakup cannot be accepted. Nothing is filed; details sent on the same call are saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v3_ErrorResponse"
+                },
+                "examples": {
+                  "credit_too_small": {
+                    "summary": "The breakup settles \u20b90.00 (`blocked_reason` `credit_too_small`)",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "ERR_LRS_CREDIT_TOO_SMALL",
+                        "message": "The credit is too small to settle anything after fees and TCS, so the breakup cannot be accepted.",
+                        "details": {}
+                      }
+                    }
+                  },
+                  "over_limit": {
+                    "summary": "The breakup settles more than \u20b925,00,000 (`blocked_reason` `over_lrs_limit`)",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "ERR_LRS_OVER_LIMIT",
+                        "message": "The amount to be settled is over the LRS limit, so the breakup cannot be accepted.",
+                        "details": {}
+                      }
+                    }
+                  },
+                  "refund_needed": {
+                    "summary": "A credit refused as a top-up, to be refunded in full",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "ERR_LRS_REFUND_NEEDED",
+                        "message": "This payment was refused as a top-up and can only be refunded, so it cannot be accepted.",
+                        "details": {}
                       }
                     }
                   }
@@ -1192,6 +1363,105 @@
                 }
               }
             }
+          }
+        }
+      },
+      "v3_LrsBreakup": {
+        "type": "object",
+        "nullable": true,
+        "description": "Where the money received on an LRS payment goes: our fee, the GST on it, the TCS, the amount to be settled, and how much more the buyer should send. Always present; `null` when the payment has none (not LRS, an LRS payment made before the breakup went live, or a bank transfer whose PAN is not verified yet). Amounts are decimal strings with two places. `settle_amount_inr` + `tcs_inr` + `mdr_inr` + `gst_inr` + `rounding_inr` equals `total_received_inr`. See the `LRS_VERIFICATION_NEEDED` webhook for how it is worked out.",
+        "required": [
+          "total_received_inr",
+          "mdr_inr",
+          "gst_inr",
+          "tcs_inr",
+          "settle_amount_inr",
+          "expected_settle_inr",
+          "topup_needed_inr",
+          "mdr_rate_percent",
+          "tcs_rate_percent",
+          "rounding_inr",
+          "blocked_reason",
+          "tcs_category",
+          "accepted"
+        ],
+        "properties": {
+          "total_received_inr": {
+            "type": "string",
+            "description": "What was received: this payment plus every top-up linked to it.",
+            "example": "120000.00"
+          },
+          "mdr_inr": {
+            "type": "string",
+            "description": "Our fee, on each credit at that credit's method rate, added up. Charged on the whole credit, TCS included.",
+            "example": "2760.00"
+          },
+          "gst_inr": {
+            "type": "string",
+            "description": "GST on the fee, 18%.",
+            "example": "496.80"
+          },
+          "tcs_inr": {
+            "type": "string",
+            "description": "The TCS on this remittance.",
+            "example": "19457.20"
+          },
+          "settle_amount_inr": {
+            "type": "string",
+            "description": "The amount to be settled, if accepted now.",
+            "example": "97286.00"
+          },
+          "expected_settle_inr": {
+            "type": "string",
+            "description": "What this payment alone would settle with no TCS: the first payment less its own fee and GST. Top-ups never change it.",
+            "example": "116743.20"
+          },
+          "topup_needed_inr": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send more: the smallest top-up, at the first payment's method rate, that brings `settle_amount_inr` up to `expected_settle_inr`. `\"0.00\"` when it is there already. `null` when `blocked_reason` is `credit_too_small`.",
+            "example": "24000.00"
+          },
+          "mdr_rate_percent": {
+            "type": "string",
+            "description": "The method rate, e.g. `\"2.30\"`. `\"\"` when the credits were paid at different rates.",
+            "example": "2.30"
+          },
+          "tcs_rate_percent": {
+            "type": "string",
+            "description": "The TCS rate applied, e.g. `\"20.00\"`.",
+            "example": "20.00"
+          },
+          "rounding_inr": {
+            "type": "string",
+            "description": "The paisa left over once the rest is worked out. It stays with you.",
+            "example": "0.00"
+          },
+          "blocked_reason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "credit_too_small",
+              "over_lrs_limit",
+              null
+            ],
+            "description": "`null`, or why the breakup cannot be accepted: `credit_too_small` (the fee is more than what was received) or `over_lrs_limit` (`settle_amount_inr` is above \u20b925,00,000, the limit for one remittance).",
+            "example": null
+          },
+          "tcs_category": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "S0306_TOUR_PACKAGE",
+              "S0306_OTHER_TRAVEL"
+            ],
+            "description": "How TCS is charged on this payment.",
+            "example": "S0306_OTHER_TRAVEL"
+          },
+          "accepted": {
+            "type": "boolean",
+            "description": "`true` once this breakup is accepted. The figures are then the ones that were filed.",
+            "example": false
           }
         }
       }

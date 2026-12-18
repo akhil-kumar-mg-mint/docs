@@ -332,10 +332,13 @@ A breakup that cannot be accepted answers `422`, and nothing is filed:
   "success": false,
   "error": {
     "code": "ERR_LRS_OVER_LIMIT",
-    "message": "The amount to be settled is above the LRS limit for one remittance."
+    "message": "The amount to be settled is over the LRS limit, so the breakup cannot be accepted.",
+    "details": {}
   }
 }
 ```
+
+Sending `accept_breakup: true` on a payment that has no breakup yet — an LRS payment made before the breakup went live, or a bank transfer whose PAN is not verified yet — is a `400` with `ERR_LRS_NO_BREAKUP`. Details sent on the same call are saved; accept once the breakup arrives on [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup).
 
 ### Retired fields
 
@@ -343,8 +346,10 @@ On a payment with a breakup, two `fields` keys are retired:
 
 | Key | For 30 days after the breakup goes live | After that |
 |---|---|---|
-| `amount_to_be_settled` | Ignored. The response carries the warning `AMOUNT_TO_BE_SETTLED_IGNORED`. | Refused as a `400`, like any key the checklist does not ask for. |
-| `tcs` | Ignored. The response carries the warning `TCS_IGNORED`. | Refused as a `400`. |
+| `amount_to_be_settled` | Ignored. The response carries the warning `AMOUNT_TO_BE_SETTLED_IGNORED`. | Refused: a `400` with `40359`, and `details` keyed `amount_to_be_settled`. |
+| `tcs` | Ignored. The response carries the warning `TCS_IGNORED`. | Refused: a `400` with `40359`, and `details` keyed `tcs`. |
+
+A warning's `field` names the key as you sent it, under `fields`: `fields.amount_to_be_settled` or `fields.tcs`. The rest of the call goes through.
 
 LRS payments made before the breakup went live keep `amount_to_be_settled` until they settle. The amount that EximPe derived from the credit for some accounts is retired the same way: payments with a breakup never use it.
 
@@ -409,7 +414,7 @@ On a payment with a [breakup](/api-reference/v3/webhooks/lrs-verification-needed
 - **The payment may be in Action Required, or under review and not yet in a settlement file.** Linking to an accepted payment undoes the accept: it returns to Action Required and you accept the new breakup.
 - **The group clears when you accept**, not when the credit covers a declared amount. A top-up above what is needed is not refunded: it raises `settle_amount_inr`.
 - **The same financial year.** A top-up must be in the same financial year as the payment it tops up.
-- **A credit that can no longer be linked is refunded.** Once the group is in a settlement file, or for a credit in another financial year, the link is refused and the credit is refunded in full. It gets no breakup, and accepting it answers `422` `ERR_LRS_REFUND_NEEDED`.
+- **A credit that can no longer be linked is refunded.** Once the group is in a settlement file (`ERR_LRS_TOPUP_IN_FILE`), or for a credit in another financial year (`ERR_LRS_TOPUP_OTHER_FY`), the link is refused and the credit is to be refunded in full. It gets no breakup, and accepting it answers `422` `ERR_LRS_REFUND_NEEDED`.
 
 Same merchant, same PAN, same purpose code and at most 20 top-ups still apply.
 
@@ -435,7 +440,7 @@ Send three fields today and two tomorrow and you have sent five. Nothing you sen
 
 ## The response
 
-Three keys, whatever you sent — and a fourth, `refusal`, on the one response that has something more to say: a complete set that did not pass verification. A payment with a breakup also carries `breakup` and `warnings`.
+Three keys, whatever you sent — and a fourth, `refusal`, on the one response that has something more to say: a complete set that did not pass verification. An LRS payment also carries `breakup` and `warnings`.
 
 <CodeGroup>
 
@@ -489,8 +494,8 @@ Three keys, whatever you sent — and a fourth, `refusal`, on the one response t
     "warnings": [
       {
         "code": "AMOUNT_TO_BE_SETTLED_IGNORED",
-        "field": "amount_to_be_settled",
-        "message": "amount_to_be_settled is no longer used on this payment and was ignored. Accept the breakup instead."
+        "field": "fields.amount_to_be_settled",
+        "message": "amount_to_be_settled is no longer used on this payment: the amount to be settled comes from the breakup. Accept the breakup with accept_breakup instead."
       }
     ]
   }
@@ -566,11 +571,11 @@ Three keys, whatever you sent — and a fourth, `refusal`, on the one response t
 </ParamField>
 
 <ParamField path="breakup" type="object | null">
-  On a payment with a breakup: the payment's breakup after this call — the one accepted, with `accepted: true`, when this call accepted it, or the new one when this call linked a top-up. Same keys as on [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup).
+  On every LRS payment: the payment's breakup after this call — the one accepted, with `accepted: true`, when this call accepted it, or the new one when this call linked a top-up. `null` when the payment has no breakup. Same keys as on [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup).
 </ParamField>
 
 <ParamField path="warnings" type="array">
-  On a payment with a breakup: a list of `{code, field, message}`, `[]` when there is nothing to warn about. A warning never stops the call. The codes are `AMOUNT_TO_BE_SETTLED_IGNORED` and `TCS_IGNORED`; see [Retired fields](#retired-fields). Branch on `code`, not `message`.
+  On every LRS payment: a list of `{code, field, message}`, `[]` when there is nothing to warn about. A warning never stops the call. The codes are `AMOUNT_TO_BE_SETTLED_IGNORED` (`field` `fields.amount_to_be_settled`) and `TCS_IGNORED` (`field` `fields.tcs`); see [Retired fields](#retired-fields). Branch on `code`, not `message`.
 </ParamField>
 
 ### `outstanding` is empty and `status` is `action_required`
@@ -606,6 +611,8 @@ Every refusal is a `400`, whatever the reason, except a PAN check that could not
 | `ERR_LRS_MERCHANT_022` | `amount_to_be_settled` was sent, but your account works it out itself. Leave it out. Retired: only on payments made before the breakup went live. |
 | `ERR_LRS_MERCHANT_024` · `ERR_LRS_MERCHANT_025` | Amount could not be derived — contact EximPe. Retired: only on payments made before the breakup went live. |
 | `ERR_LRS_CREDIT_TOO_SMALL` · `ERR_LRS_OVER_LIMIT` · `ERR_LRS_REFUND_NEEDED` | `422`: the breakup cannot be accepted — see [Accepting the breakup](#accepting-the-breakup). |
+| `ERR_LRS_NO_BREAKUP` | `accept_breakup: true` was sent, but the payment has no breakup yet. Accept once it arrives. |
+| `ERR_LRS_TOPUP_IN_FILE` · `ERR_LRS_TOPUP_OTHER_FY` | A `top_up` link on a payment with a breakup was refused: the group is already in a settlement file, or the credit is in another financial year. The credit is to be refunded — see [Top-ups on a payment with a breakup](#top-ups-on-a-payment-with-a-breakup). |
 | `ERR_LRS_MERCHANT_021` | The bank credit amount for this payment is not recorded. Retrying does not help; contact EximPe. |
 | `ERR_LRS_MERCHANT_052` | The principal is above ₹25,00,000, the limit for one remittance. |
 | `ERR_LRS_MERCHANT_047` | The payment is a linked top-up; send details on the payment it tops up. |
