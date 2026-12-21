@@ -240,7 +240,7 @@
                   },
                   "goods_s0102_icici": {
                     "summary": "B2B Goods final payment (`S0102`), documents required",
-                    "description": "Paid by UPI. Based on risk, this payment needs the Bill of Entry, the invoice and the transport document.",
+                    "description": "Paid by UPI. We picked this payment based on risk and a sampling rate, so the Bill of Entry, the invoice and the transport document are required.",
                     "value": {
                       "success": true,
                       "message": "Verification requirements",
@@ -1576,7 +1576,7 @@
               "ICICI_PAYER",
               "BANK_NOT_ON_CREDIT"
             ],
-            "description": "When the item applies only in some cases. `ADVANCE_GOODS_PURPOSE_CODE`: `S0101` only. `BANK_NOT_ON_CREDIT`: we couldn't tell the buyer's bank from the payment. `ICICI_PAYER`: required for some payments, based on risk.",
+            "description": "When the item applies only in some cases. `ADVANCE_GOODS_PURPOSE_CODE`: `S0101` only. `BANK_NOT_ON_CREDIT`: we couldn't tell the buyer's bank from the payment. `ICICI_PAYER`: required when we pick the payment based on risk and a sampling rate. `VERIFICATION_NEEDED` tells you.",
             "example": "ICICI_PAYER"
           },
           "ref": {
@@ -1606,7 +1606,7 @@
           },
           "required_reason": {
             "type": "string",
-            "description": "Why it is required, when it is required only for some payments, such as `Required by the payer's bank`. Empty otherwise.",
+            "description": "Why it is required on this payment, when it isn't required on every payment. Empty otherwise.",
             "example": "Required by the payer's bank"
           }
         }

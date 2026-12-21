@@ -12,7 +12,7 @@ Use this page when **a company in India** pays you for **physical goods** that y
 | Purpose code | `S0101` when the buyer pays before the goods arrive. `S0102` when the buyer pays for goods already shipped |
 | Steps before payment | None |
 | Buyer check | We verify the buyer's Import Export Code (IEC), the 10-character ID an Indian company needs to import goods. The name on the IEC must match the buyer name on the order |
-| Documents | `S0101`: the proforma invoice, optional. `S0102`: the invoice and the transport document, required for some payments based on risk. After settlement: the commercial invoice and the transport document, unless you gave them before |
+| Documents | `S0101`: the proforma invoice, optional. `S0102`: the invoice and the transport document, when we ask for them. See [Bill of Entry](#bill-of-entry-s0102-only). After settlement: the commercial invoice and the transport document, unless you gave them before |
 
 ## Pick the purpose code
 
@@ -95,7 +95,9 @@ We usually see the buyer's bank from the payment. When we can't, `VERIFICATION_N
 
 ### Bill of Entry (`S0102` only)
 
-The Bill of Entry is the customs record of the goods arriving in India. For some payments, based on risk, it is required, and `VERIFICATION_NEEDED` lists it. For other payments, send it if you have it.
+The Bill of Entry is the customs record of the goods arriving in India.
+
+We don't ask for it on every `S0102` payment. We pick payments based on risk and a sampling rate. When we pick a payment, we tell you: `VERIFICATION_NEEDED` lists the Bill of Entry fields, the invoice and the transport document, and [Get Verification Requirements](/api-reference/v3/b2b-goods/verification-requirements) shows them as required. The payment settles once you send them. On other payments, send them if you have them.
 
 | Detail | Send as |
 | - | - |
@@ -111,8 +113,8 @@ The Bill of Entry is the customs record of the goods arriving in India. For some
 | Document | Send as | When |
 | - | - | - |
 | Proforma invoice | `invoice` | `S0101`. Optional |
-| Commercial invoice | `invoice` | `S0102`. Required for some payments, based on risk |
-| Transport document, such as the bill of lading or airway bill | `transport_document` | `S0102`. Required for some payments, based on risk |
+| Commercial invoice | `invoice` | `S0102`. Required when we ask for it |
+| Transport document, such as the bill of lading or airway bill | `transport_document` | `S0102`. Required when we ask for it |
 
 Upload each file with [Upload Document](/api-reference/v3/b2b-goods/upload-document), then send everything with [Submit B2B Goods Verification Details](/api-reference/v3/b2b-goods/submit-verification-details).
 
