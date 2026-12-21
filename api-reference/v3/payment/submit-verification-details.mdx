@@ -73,6 +73,8 @@ These are the ones a goods payment is asked for:
 
 Document codes work the same way; a goods payment is asked for `invoice`.
 
+B2B goods asks for more on some payments: the product name, the buyer's bank, and on `S0102` the Bill of Entry and transport document. See [B2B Goods Verification](/integration-guide/v3/web-integration/b2b-goods-verification) for the full list.
+
 <Note>
   **`type_of_goods` is not sent here.** It is part of the order's product details, declared when you create the order, and it is never listed as outstanding.
 </Note>
@@ -142,7 +144,7 @@ Send three fields today and two tomorrow and you have sent five. Nothing you sen
 
 ## Goods payments
 
-A B2B goods payment (`S0101`) is filed through this endpoint like the others. When every item is satisfied the set is filed on that call, the response answers `in_review`, and the payment moves to `UNDER_REVIEW`. `declaration` has to be `true`, and the IEC has to have passed its check.
+A B2B goods payment (`S0101` or `S0102`) is filed through this endpoint like the others. For what each code needs, and the documents owed after settlement, see [B2B Goods Verification](/integration-guide/v3/web-integration/b2b-goods-verification). When every item is satisfied the set is filed on that call, the response answers `in_review`, and the payment moves to `UNDER_REVIEW`. `declaration` has to be `true`, and the IEC has to have passed its check.
 
 Once it is filed, EximPe review decides:
 

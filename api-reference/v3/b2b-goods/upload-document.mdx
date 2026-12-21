@@ -1,0 +1,7 @@
+---
+openapi: "/openapi/v3-b2b-goods.json POST /pg/payments/{payment_id}/documents/"
+title: "Upload Document"
+description: "Upload one file for a payment and get back a `ref` to send with its details."
+---
+
+Before settlement, set `type` to `invoice` or `transport_document` and send the `ref` with [Submit B2B Goods Verification Details](/api-reference/v3/b2b-goods/submit-verification-details). After settlement, set `type` to `commercial_invoice` or `transport_document` and send the `ref` with [Submit Settlement Documents](/api-reference/v3/b2b-goods/submit-settlement). A `ref` works only on the payment it was uploaded for.
