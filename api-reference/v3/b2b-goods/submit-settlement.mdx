@@ -1,0 +1,11 @@
+---
+openapi: "/openapi/v3-b2b-goods.json POST /pg/payments/{payment_id}/settlement/submit/"
+title: "Submit Settlement Documents"
+description: "Submit the documents a settled B2B goods payment still owes, in one call."
+---
+
+Upload each file with [Upload Document](/api-reference/v3/b2b-goods/upload-document), then send one `ref` for each type in `required_doc_types`. See [B2B Goods](/integration-guide/v3/web-integration/b2b-goods-verification#what-happens-next).
+
+<Warning>
+Uploads you leave out are dropped, and once submitted, the set can't be changed.
+</Warning>

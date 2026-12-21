@@ -1,0 +1,7 @@
+---
+openapi: "/openapi/v3-b2b-goods.json GET /pg/payments/{payment_id}/verification/"
+title: "Get Verification Requirements"
+description: "List every field and document a B2B goods payment needs, and which are still owed."
+---
+
+Use it on demand, for example if you missed a [`VERIFICATION_NEEDED`](/api-reference/v3/webhooks/verification-needed) webhook. Send each item with `satisfied: false` and `required: true` using [Submit B2B Goods Verification Details](/api-reference/v3/b2b-goods/submit-verification-details). Items with `required: false` are optional. If `purpose_code` is `null`, send `S0101` or `S0102`: see [Pick the purpose code](/integration-guide/v3/web-integration/b2b-goods-verification#pick-the-purpose-code).

@@ -1,0 +1,1796 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "EximPe Payment Gateway API — v3 B2B Goods",
+    "description": "Send the details and documents a B2B goods payment needs, before and after settlement.",
+    "license": {
+      "name": "Proprietary"
+    },
+    "version": "3.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://api-pacb-uat.eximpe.com",
+      "description": "Payment Gateway Sandbox URL"
+    }
+  ],
+  "security": [
+    {
+      "clientAuth": [],
+      "clientSecretAuth": []
+    }
+  ],
+  "paths": {
+    "/pg/payments/{payment_id}/verification/": {
+      "get": {
+        "summary": "Get verification requirements",
+        "description": "List every field and document a B2B goods payment needs, and whether each is satisfied. Use it on demand: `VERIFICATION_NEEDED` tells you when something is owed.",
+        "tags": [
+          "Payment verification"
+        ],
+        "security": [
+          {
+            "clientAuth": [],
+            "clientSecretAuth": [],
+            "merchantAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The payment's ID (`PR…`).",
+            "example": "PR6938527534"
+          },
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payment's checklist, item by item.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true,
+                      "description": "`true` if the call worked."
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Verification requirements",
+                      "description": "A short description of the result."
+                    },
+                    "data": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/v3_VerificationState"
+                        }
+                      ],
+                      "description": "The result."
+                    }
+                  }
+                },
+                "examples": {
+                  "goods_s0101": {
+                    "summary": "B2B Goods advance (`S0101`)",
+                    "description": "The order had the buyer, invoice, HS code and due date. The IEC is still owed. The product name, importer bank and proforma invoice are optional.",
+                    "value": {
+                      "success": true,
+                      "message": "Verification requirements",
+                      "data": {
+                        "payment_id": "PR4410982231",
+                        "order_id": "OD5916184980",
+                        "settlement_status": "ACTION_REQUIRED",
+                        "linked_primary_payment_id": null,
+                        "business_model": "B2B",
+                        "purpose_code": "S0101",
+                        "fields": [
+                          {
+                            "code": "buyer_name",
+                            "message": "Buyer / remitter name",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_address_line_1",
+                            "message": "Buyer address line 1",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_city",
+                            "message": "Buyer city",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_state",
+                            "message": "Buyer state",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_postal_code",
+                            "message": "Buyer PIN code",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_email",
+                            "message": "Buyer email",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_phone",
+                            "message": "Buyer phone",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "invoice_number",
+                            "message": "Invoice number",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "invoice_date",
+                            "message": "Invoice date",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "invoice_amount",
+                            "message": "Invoice total in INR, as stated on the invoice",
+                            "satisfied": false,
+                            "provided": false,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "hs_code",
+                            "message": "HS code of the goods",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "iec",
+                            "message": "Importer-Exporter Code of the buyer",
+                            "satisfied": false,
+                            "provided": false,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "product_name",
+                            "message": "Product name",
+                            "satisfied": true,
+                            "provided": true,
+                            "optional": true,
+                            "required": false,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "importer_bank",
+                            "message": "Importer bank",
+                            "satisfied": false,
+                            "provided": false,
+                            "optional": true,
+                            "condition": "BANK_NOT_ON_CREDIT",
+                            "required": false,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "delivery_due_date",
+                            "message": "Due date of delivery of the goods",
+                            "satisfied": true,
+                            "provided": true,
+                            "condition": "ADVANCE_GOODS_PURPOSE_CODE",
+                            "required": true,
+                            "required_reason": ""
+                          }
+                        ],
+                        "documents": [
+                          {
+                            "code": "invoice",
+                            "message": "Proforma invoice",
+                            "satisfied": false,
+                            "provided": false,
+                            "optional": true,
+                            "required": false,
+                            "required_reason": ""
+                          }
+                        ],
+                        "review": {
+                          "review_state": "FRESH",
+                          "rejection_reason": "",
+                          "reviewed_at": null,
+                          "documents": []
+                        }
+                      }
+                    }
+                  },
+                  "goods_s0102_documents_required": {
+                    "summary": "B2B Goods final payment (`S0102`), documents required",
+                    "description": "Paid by UPI. We picked this payment based on risk and a sampling rate, so the Bill of Entry, the invoice and the transport document are required.",
+                    "value": {
+                      "success": true,
+                      "message": "Verification requirements",
+                      "data": {
+                        "payment_id": "PR7738102264",
+                        "order_id": "OD2209417735",
+                        "settlement_status": "ACTION_REQUIRED",
+                        "linked_primary_payment_id": null,
+                        "business_model": "B2B",
+                        "purpose_code": "S0102",
+                        "fields": [
+                          {
+                            "code": "buyer_name",
+                            "message": "Buyer / remitter name",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_address_line_1",
+                            "message": "Buyer address line 1",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_city",
+                            "message": "Buyer city",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_state",
+                            "message": "Buyer state",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_postal_code",
+                            "message": "Buyer PIN code",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_email",
+                            "message": "Buyer email",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "buyer_phone",
+                            "message": "Buyer phone",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "invoice_number",
+                            "message": "Invoice number",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "invoice_date",
+                            "message": "Invoice date",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "invoice_amount",
+                            "message": "Invoice total in INR, as stated on the invoice",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "hs_code",
+                            "message": "HS code of the goods",
+                            "satisfied": true,
+                            "provided": true,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "iec",
+                            "message": "Importer-Exporter Code of the buyer",
+                            "satisfied": false,
+                            "provided": false,
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "product_name",
+                            "message": "Product name",
+                            "satisfied": true,
+                            "provided": true,
+                            "optional": true,
+                            "required": false,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "importer_bank",
+                            "message": "Importer bank",
+                            "satisfied": true,
+                            "provided": true,
+                            "condition": "BANK_NOT_ON_CREDIT",
+                            "required": true,
+                            "required_reason": ""
+                          },
+                          {
+                            "code": "boe_number",
+                            "message": "Bill of Entry number",
+                            "satisfied": false,
+                            "provided": false,
+                            "condition": "ICICI_PAYER",
+                            "required": true,
+                            "required_reason": "Required by the payer's bank"
+                          },
+                          {
+                            "code": "boe_value",
+                            "message": "Bill of Entry value",
+                            "satisfied": false,
+                            "provided": false,
+                            "condition": "ICICI_PAYER",
+                            "required": true,
+                            "required_reason": "Required by the payer's bank"
+                          },
+                          {
+                            "code": "boe_currency",
+                            "message": "Bill of Entry currency",
+                            "satisfied": false,
+                            "provided": false,
+                            "condition": "ICICI_PAYER",
+                            "required": true,
+                            "required_reason": "Required by the payer's bank"
+                          },
+                          {
+                            "code": "boe_date",
+                            "message": "Bill of Entry date",
+                            "satisfied": false,
+                            "provided": false,
+                            "condition": "ICICI_PAYER",
+                            "required": true,
+                            "required_reason": "Required by the payer's bank"
+                          },
+                          {
+                            "code": "port_code",
+                            "message": "Port code",
+                            "satisfied": false,
+                            "provided": false,
+                            "condition": "ICICI_PAYER",
+                            "required": true,
+                            "required_reason": "Required by the payer's bank"
+                          },
+                          {
+                            "code": "ad_code",
+                            "message": "AD code",
+                            "satisfied": false,
+                            "provided": false,
+                            "condition": "ICICI_PAYER",
+                            "required": true,
+                            "required_reason": "Required by the payer's bank"
+                          }
+                        ],
+                        "documents": [
+                          {
+                            "code": "invoice",
+                            "message": "Invoice",
+                            "satisfied": false,
+                            "provided": false,
+                            "condition": "ICICI_PAYER",
+                            "required": true,
+                            "required_reason": "Required by the payer's bank"
+                          },
+                          {
+                            "code": "transport_document",
+                            "message": "Transport document",
+                            "satisfied": false,
+                            "provided": false,
+                            "condition": "ICICI_PAYER",
+                            "required": true,
+                            "required_reason": "Required by the payer's bank"
+                          }
+                        ],
+                        "review": {
+                          "review_state": "FRESH",
+                          "rejection_reason": "",
+                          "reviewed_at": null,
+                          "documents": []
+                        }
+                      }
+                    }
+                  },
+                  "unclassified": {
+                    "summary": "No business model or purpose code yet",
+                    "description": "A goods account has two codes. Until you send `purpose_code` (`S0101` or `S0102`), there is no checklist.",
+                    "value": {
+                      "success": true,
+                      "message": "Verification requirements",
+                      "data": {
+                        "payment_id": "PR4471903288",
+                        "order_id": "OD9925177340",
+                        "settlement_status": "ACTION_REQUIRED",
+                        "linked_primary_payment_id": null,
+                        "business_model": null,
+                        "purpose_code": null,
+                        "fields": [
+                          {
+                            "code": "business_model",
+                            "message": "Business model (B2B or B2C)",
+                            "satisfied": false,
+                            "provided": false
+                          },
+                          {
+                            "code": "purpose_code",
+                            "message": "FEMA/FETERS purpose code for this order",
+                            "satisfied": false,
+                            "provided": false
+                          }
+                        ],
+                        "documents": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No payment with this ID belongs to you, or no checklist covers its business model and purpose code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "examples": {
+                  "payment_not_found": {
+                    "summary": "Payment not found",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40360,
+                        "message": "Payment is not in a state that accepts verification details.",
+                        "details": "Payment is not in a state that accepts verification details. Payment not found."
+                      }
+                    }
+                  },
+                  "no_checklist": {
+                    "summary": "No checklist for this business model and purpose code",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40359,
+                        "message": "Invalid verification request.",
+                        "details": "Invalid verification request. No verification checklist covers this payment's business model and purpose code."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed on EximPe's side. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v3_ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Submit verification details",
+        "description": "Send the fields and documents `VERIFICATION_NEEDED` lists for a B2B goods payment. You can send them in parts. When nothing required is outstanding, the set goes to review. See [B2B Goods](/integration-guide/v3/web-integration/b2b-goods-verification).",
+        "tags": [
+          "Payment verification"
+        ],
+        "security": [
+          {
+            "clientAuth": [],
+            "clientSecretAuth": [],
+            "merchantAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The payment's ID (`PR…`).",
+            "example": "PR6938527534"
+          },
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fields": {
+                    "type": "object",
+                    "description": "Values keyed by checklist code, such as `{\"iec\": \"0315012345\"}`. Dates are `YYYY-MM-DD`, amounts decimal strings. Goods codes: `iec`, `product_name`, `importer_bank_code` (`ICIC` or `OTHER`) with an optional `importer_bank_name`, and on `S0102` the Bill of Entry: `boe_number`, `boe_value`, `boe_currency`, `boe_date`, `port_code`, `ad_code`. Leave out codes you have nothing for.",
+                    "additionalProperties": true,
+                    "example": {
+                      "iec": "0315012345",
+                      "importer_bank_code": "ICIC",
+                      "boe_number": "7654321",
+                      "boe_value": "3000.00",
+                      "boe_currency": "USD",
+                      "boe_date": "2026-12-02",
+                      "port_code": "INNSA1",
+                      "ad_code": "6390005"
+                    }
+                  },
+                  "documents": {
+                    "type": "array",
+                    "description": "Uploaded files: `invoice`, and on `S0102` the `transport_document`.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "ref"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "description": "The document's checklist code.",
+                          "example": "invoice"
+                        },
+                        "ref": {
+                          "type": "string",
+                          "description": "The `ref` from Upload Document.",
+                          "example": "8d1e4b2a-0c7f-4e93-b5a8-61f2d9c3e7b4"
+                        }
+                      }
+                    }
+                  },
+                  "finalize": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "`false` saves without sending the set to review."
+                  }
+                }
+              },
+              "examples": {
+                "goods_s0101": {
+                  "summary": "B2B Goods advance (`S0101`)",
+                  "description": "The order already had the buyer, invoice, HS code and due date. Only the IEC was owed.",
+                  "value": {
+                    "fields": {
+                      "iec": "0315012345"
+                    },
+                    "finalize": true
+                  }
+                },
+                "goods_s0102_documents_required": {
+                  "summary": "B2B Goods final payment (`S0102`), documents required",
+                  "description": "The importer bank, the Bill of Entry and both documents.",
+                  "value": {
+                    "fields": {
+                      "iec": "0315012345",
+                      "importer_bank_code": "ICIC",
+                      "boe_number": "7654321",
+                      "boe_value": "3000.00",
+                      "boe_currency": "USD",
+                      "boe_date": "2026-12-02",
+                      "port_code": "INNSA1",
+                      "ad_code": "6390005"
+                    },
+                    "documents": [
+                      {
+                        "code": "invoice",
+                        "ref": "8d1e4b2a-0c7f-4e93-b5a8-61f2d9c3e7b4"
+                      },
+                      {
+                        "code": "transport_document",
+                        "ref": "2b7f0c91-4a3e-4d8b-9e15-7c6a2f0d1b38"
+                      }
+                    ],
+                    "finalize": true
+                  }
+                },
+                "goods_s0102_other_bank": {
+                  "summary": "B2B Goods final payment (`S0102`), documents optional",
+                  "description": "This payment doesn't need them, so the Bill of Entry and documents are optional.",
+                  "value": {
+                    "fields": {
+                      "iec": "0315012345",
+                      "importer_bank_code": "OTHER",
+                      "importer_bank_name": "HDFC Bank"
+                    },
+                    "finalize": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the payment now stands, and what is still owed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true,
+                      "description": "`true` if the call worked."
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Verification details received",
+                      "description": "A short description of the result."
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "payment_id",
+                        "status",
+                        "outstanding"
+                      ],
+                      "properties": {
+                        "payment_id": {
+                          "type": "string",
+                          "description": "The payment's ID (`PR…`).",
+                          "example": "PR6938527534"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "incomplete",
+                            "complete",
+                            "in_review",
+                            "action_required"
+                          ],
+                          "description": "`incomplete`: something required is still owed. `complete`: nothing is owed, saved but not sent to review. `in_review`: sent to review. `action_required`: we couldn't file it. `refusal` says why.",
+                          "example": "incomplete"
+                        },
+                        "outstanding": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The codes still owed after this send. Empty when nothing is owed.",
+                          "example": [
+                            "invoice_number",
+                            "invoice"
+                          ]
+                        },
+                        "refusal": {
+                          "type": "object",
+                          "description": "Why we couldn't file the set. Only when `status` is `action_required`.",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "description": "The reason, in words."
+                            },
+                            "missing": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "The codes we still need."
+                            },
+                            "outstanding_rupees": {
+                              "type": "string",
+                              "description": "Amount in rupees still owed, as a decimal string such as `\"1000.00\"`."
+                            }
+                          }
+                        }
+                      },
+                      "description": "The result."
+                    }
+                  }
+                },
+                "examples": {
+                  "incomplete": {
+                    "summary": "`incomplete`: something still owed",
+                    "description": "A partial send on an `S0102` payment paid by UPI. `outstanding` lists what is left.",
+                    "value": {
+                      "success": true,
+                      "message": "Verification details received",
+                      "data": {
+                        "payment_id": "PR7738102264",
+                        "status": "incomplete",
+                        "outstanding": [
+                          "iec",
+                          "importer_bank"
+                        ]
+                      }
+                    }
+                  },
+                  "in_review": {
+                    "summary": "`in_review`: filed",
+                    "description": "Nothing was missing, so the set went to review.",
+                    "value": {
+                      "success": true,
+                      "message": "Verification details received",
+                      "data": {
+                        "payment_id": "PR7738102264",
+                        "status": "in_review",
+                        "outstanding": []
+                      }
+                    }
+                  },
+                  "complete": {
+                    "summary": "`complete`: saved, not filed",
+                    "description": "Nothing is outstanding and nothing was filed, for example because you sent `finalize: false`.",
+                    "value": {
+                      "success": true,
+                      "message": "Verification details received",
+                      "data": {
+                        "payment_id": "PR7738102264",
+                        "status": "complete",
+                        "outstanding": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refused: the payment isn't yours, a code isn't on its checklist, a value is invalid, or the details were already filed. `details` names each bad code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "examples": {
+                  "payment_not_found": {
+                    "summary": "Payment not found",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40360,
+                        "message": "Payment is not in a state that accepts verification details.",
+                        "details": "Payment is not in a state that accepts verification details. Payment not found."
+                      }
+                    }
+                  },
+                  "already_filed": {
+                    "summary": "Details already filed",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40360,
+                        "message": "Payment is not in a state that accepts verification details.",
+                        "details": "Payment is not in a state that accepts verification details. This payment's verification has already been filed; its details can no longer be changed here."
+                      }
+                    }
+                  },
+                  "unknown_codes": {
+                    "summary": "Code not on the checklist",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40359,
+                        "message": "Invalid B2B goods request.",
+                        "details": {
+                          "boe_numbr": "Not a requirement of this payment's checklist.",
+                          "transport_document": "This is a document code; send it under 'documents'."
+                        }
+                      }
+                    }
+                  },
+                  "order_refused_the_write": {
+                    "summary": "Value the order refuses",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40359,
+                        "message": "Invalid B2B goods request.",
+                        "details": {
+                          "buyer_postal_code": "Enter a valid Indian PIN code."
+                        }
+                      }
+                    }
+                  },
+                  "duplicate_invoice_number": {
+                    "summary": "Invoice number already used",
+                    "description": "Invoice numbers are unique per merchant.",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "ERR_IMPORT_VERIFICATION_001",
+                        "message": "Invoice number already exists.",
+                        "details": "Invoice number already exists."
+                      }
+                    }
+                  },
+                  "already_classified": {
+                    "summary": "Business model and purpose code already set",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40359,
+                        "message": "Invalid B2B goods request.",
+                        "details": {
+                          "business_model": "Already set on the order; it cannot be changed here.",
+                          "purpose_code": "Already set on the order; it cannot be changed here."
+                        }
+                      }
+                    }
+                  },
+                  "blank_value": {
+                    "summary": "Blank value",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40359,
+                        "message": "Invalid B2B goods request.",
+                        "details": {
+                          "buyer_city": "Blank value; omit the key instead."
+                        }
+                      }
+                    }
+                  },
+                  "bare_importer_bank": {
+                    "summary": "`importer_bank` sent as a field",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40359,
+                        "message": "Invalid B2B goods request.",
+                        "details": {
+                          "importer_bank": "Send importer_bank_code (ICIC or OTHER), with importer_bank_name for OTHER."
+                        }
+                      }
+                    }
+                  },
+                  "boe_currency": {
+                    "summary": "Bill of Entry currency not a 3-letter code",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40359,
+                        "message": "Invalid B2B goods request.",
+                        "details": {
+                          "boe_currency": "Must be a 3-letter currency code."
+                        }
+                      }
+                    }
+                  },
+                  "iec_name_mismatch": {
+                    "summary": "IEC in another name",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40359,
+                        "message": "Invalid B2B goods request.",
+                        "details": {
+                          "iec": "The name on this IEC doesn't match the order's buyer name."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for the seconds in `Retry-After` if it is sent, otherwise back off and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v3_ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed on EximPe's side. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v3_ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The payment network did not answer. Your details are saved: send the same call again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v3_ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A check could not run. Your details are saved: send the same call again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v3_ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pg/payments/{payment_id}/documents/": {
+      "post": {
+        "summary": "Upload a supporting document",
+        "description": "Upload one file for a payment and get back a `ref`. Before settlement, send the `ref` with the verification details. After settlement, send it with Submit Settlement Documents.",
+        "tags": [
+          "B2B Goods"
+        ],
+        "security": [
+          {
+            "clientAuth": [],
+            "clientSecretAuth": [],
+            "merchantAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The payment's ID (`PR…`).",
+            "example": "PR6938527534"
+          },
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "type"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "PDF, PNG, JPG, JPEG, DOCX, XLSX or CSV, up to 10 MB, with a file name of up to 100 characters. No password-protected PDFs."
+                  },
+                  "type": {
+                    "type": "string",
+                    "description": "The document's `code`. Before settlement: `invoice` or `transport_document`. After settlement: `commercial_invoice` or `transport_document`.",
+                    "enum": [
+                      "invoice",
+                      "transport_document",
+                      "commercial_invoice"
+                    ],
+                    "example": "invoice"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The file you uploaded, with its `ref`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true,
+                      "description": "`true` if the call worked."
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Document uploaded",
+                      "description": "A short description of the result."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ref": {
+                          "type": "string",
+                          "description": "The upload's ID. Send it in `documents[].ref` before settlement, or in `refs` after it.",
+                          "example": "8207383264"
+                        },
+                        "type": {
+                          "type": "string",
+                          "example": "invoice",
+                          "description": "The document's code, as you sent it."
+                        }
+                      },
+                      "description": "The result."
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "message": "Document uploaded",
+                  "data": {
+                    "ref": "8207383264",
+                    "type": "invoice"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No payment with this ID belongs to you (`40360`), the payment has no type yet, or the file or `type` isn't accepted. After settlement, a type you already gave before settlement is refused (`ERR_B2B_SETTLEMENT_007`). Branch on `error.code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "examples": {
+                  "payment_not_found": {
+                    "summary": "Payment not found",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40360,
+                        "message": "Payment is not in a state that accepts verification details.",
+                        "details": "Payment is not in a state that accepts verification details. Payment not found."
+                      }
+                    }
+                  },
+                  "bad_file": {
+                    "summary": "`type` not accepted",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40359,
+                        "message": "Invalid LRS request.",
+                        "details": {
+                          "type": "Unknown document type."
+                        }
+                      }
+                    }
+                  },
+                  "already_filed": {
+                    "summary": "Already given before settlement",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "ERR_B2B_SETTLEMENT_007",
+                        "message": "This document was already given before settlement.",
+                        "details": "This document was already given before settlement."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed on EximPe's side. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v3_ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "v3_post_pg_payments_payment_id_documents_"
+      }
+    },
+    "/pg/payments/{payment_id}/settlement-documents/": {
+      "get": {
+        "summary": "List post-settlement documents",
+        "description": "List the documents uploaded after settlement for a B2B goods payment, which types are still owed, and whether the set has been submitted.",
+        "tags": [
+          "B2B Goods"
+        ],
+        "security": [
+          {
+            "clientAuth": [],
+            "clientSecretAuth": [],
+            "merchantAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The payment's ID (`PR…`).",
+            "example": "PR6938527534"
+          },
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payment's post-settlement documents.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true,
+                      "description": "`true` if the call worked."
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Settlement documents",
+                      "description": "A short description of the result."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "FRESH",
+                            "SUBMITTED"
+                          ],
+                          "description": "`FRESH`: not submitted yet. `SUBMITTED`: submitted and locked.",
+                          "example": "FRESH"
+                        },
+                        "is_settled": {
+                          "type": "boolean",
+                          "description": "`true` once the payment has settled. You can submit only then.",
+                          "example": true
+                        },
+                        "is_multi": {
+                          "type": "boolean",
+                          "description": "Always `false` for goods: the set needs one file of each type in `required_doc_types`.",
+                          "example": false
+                        },
+                        "required_doc_types": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "commercial_invoice",
+                              "transport_document"
+                            ]
+                          },
+                          "description": "The types still owed after settlement. A type you gave before settlement isn't listed. Empty when nothing is owed.",
+                          "example": [
+                            "commercial_invoice",
+                            "transport_document"
+                          ]
+                        },
+                        "submitted_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true,
+                          "description": "When the set was submitted. UTC, ISO 8601, with no timezone suffix. `null` while `state` is `FRESH`.",
+                          "example": null
+                        },
+                        "documents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "document_id": {
+                                "type": "string",
+                                "description": "The document's ID.",
+                                "example": "4193006825"
+                              },
+                              "doc_type": {
+                                "type": "string",
+                                "description": "The document type.",
+                                "enum": [
+                                  "commercial_invoice",
+                                  "transport_document"
+                                ],
+                                "example": "commercial_invoice"
+                              },
+                              "file_name": {
+                                "type": "string",
+                                "description": "The file's name.",
+                                "example": "commercial-invoice.pdf"
+                              },
+                              "file": {
+                                "type": "string",
+                                "description": "A temporary link to the file. It expires, so don't store it.",
+                                "example": "https://bucket.s3.amazonaws.com/lrs_documents/308/8207383264/commercial-invoice.pdf?X-Amz-Signature=..."
+                              }
+                            }
+                          },
+                          "description": "The documents uploaded for settlement."
+                        }
+                      },
+                      "description": "The result."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`40360`: no payment with this ID belongs to you, or it isn't a B2B goods payment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "examples": {
+                  "payment_not_found": {
+                    "summary": "Unknown payment",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40360,
+                        "message": "Payment is not in a state that accepts verification details.",
+                        "details": "Payment is not in a state that accepts verification details. Payment not found."
+                      }
+                    }
+                  },
+                  "not_b2b_goods": {
+                    "summary": "Not a B2B goods payment",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40360,
+                        "message": "Payment is not in a state that accepts verification details.",
+                        "details": "Payment is not in a state that accepts verification details. This payment is not a B2B goods or services payment."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pg/payments/{payment_id}/settlement/submit/": {
+      "post": {
+        "summary": "Submit post-settlement documents",
+        "description": "Submit the `ref` of each document a settled B2B goods payment still owes, in one call. The set can't be changed afterwards.",
+        "tags": [
+          "B2B Goods"
+        ],
+        "security": [
+          {
+            "clientAuth": [],
+            "clientSecretAuth": [],
+            "merchantAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The payment's ID (`PR…`).",
+            "example": "PR6938527534"
+          },
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The documents were submitted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true,
+                      "description": "`true` if the call worked."
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Documents submitted",
+                      "description": "A short description of the result."
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "An empty object.",
+                      "example": {}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nothing was submitted. A `ref` wasn't uploaded for this payment, a type in `required_doc_types` is missing, the payment hasn't settled or isn't yours, or the set was already submitted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "examples": {
+                  "payment_not_found": {
+                    "summary": "Unknown payment",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40360,
+                        "message": "Payment is not in a state that accepts verification details.",
+                        "details": "Payment is not in a state that accepts verification details. Payment not found."
+                      }
+                    }
+                  },
+                  "unknown_ref": {
+                    "summary": "`ref` not uploaded for this payment",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "ERR_B2B_SETTLEMENT_001",
+                        "message": "Document not found for this payment.",
+                        "details": "Document not found for this payment."
+                      }
+                    }
+                  },
+                  "not_settled": {
+                    "summary": "Payment not settled yet",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "ERR_B2B_SETTLEMENT_003",
+                        "message": "Documents can only be uploaded after the payment is settled.",
+                        "details": "Documents can only be uploaded after the payment is settled."
+                      }
+                    }
+                  },
+                  "incomplete": {
+                    "summary": "A required type is missing",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "ERR_B2B_SETTLEMENT_004",
+                        "message": "Upload all required documents before submitting.",
+                        "details": "Upload all required documents before submitting."
+                      }
+                    }
+                  },
+                  "already_submitted": {
+                    "summary": "Already submitted",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": "ERR_B2B_SETTLEMENT_002",
+                        "message": "Documents have already been submitted and can no longer be changed.",
+                        "details": "Documents have already been submitted and can no longer be changed."
+                      }
+                    }
+                  },
+                  "not_b2b_goods": {
+                    "summary": "Not a B2B goods payment",
+                    "value": {
+                      "success": false,
+                      "error": {
+                        "code": 40360,
+                        "message": "Payment is not in a state that accepts verification details.",
+                        "details": "Payment is not in a state that accepts verification details. This payment is not a B2B goods or services payment."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refs": {
+                    "type": "array",
+                    "description": "The `ref` of each document in `required_doc_types`, from Upload Document. Uploads you leave out are dropped.",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "example": [
+                      "8d1e4b2a-0c7f-4e93-b5a8-61f2d9c3e7b4",
+                      "2b7f0c91-4a3e-4d8b-9e15-7c6a2f0d1b38"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "v3_ErrorDetails": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Error code, such as `ERR_ORDER_002`."
+          },
+          "message": {
+            "type": "string",
+            "description": "What went wrong, in words."
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "description": "What is wrong with this field."
+                }
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Which fields failed and why, keyed by field name."
+          }
+        }
+      },
+      "v3_ErrorResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "error"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Always `false`."
+          },
+          "error": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v3_ErrorDetails"
+              }
+            ],
+            "description": "What went wrong."
+          }
+        }
+      },
+      "v3_VerificationRequirementItem": {
+        "type": "object",
+        "description": "One field or document on the checklist. Keys that don't apply are left out.",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The item's code. Send a field under it in `fields`, and a document as `documents[].code`.",
+            "example": "boe_number"
+          },
+          "message": {
+            "type": "string",
+            "description": "What the item is, in words you can show the payer.",
+            "example": "Bill of Entry number"
+          },
+          "satisfied": {
+            "type": "boolean",
+            "description": "`false` while the item is still owed.",
+            "example": false
+          },
+          "provided": {
+            "type": "boolean",
+            "description": "`true` if a value is on file, sent by you or already known.",
+            "example": false
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "`true` on items that never block.",
+            "example": true
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "GOODS_PURPOSE_CODE",
+              "ADVANCE_GOODS_PURPOSE_CODE",
+              "ICICI_PAYER",
+              "BANK_NOT_ON_CREDIT"
+            ],
+            "description": "When the item applies only in some cases. `ADVANCE_GOODS_PURPOSE_CODE`: `S0101` only. `BANK_NOT_ON_CREDIT`: we couldn't tell the buyer's bank from the payment. `ICICI_PAYER`: required when we pick the payment based on risk and a sampling rate. `VERIFICATION_NEEDED` tells you.",
+            "example": "ICICI_PAYER"
+          },
+          "ref": {
+            "type": "string",
+            "description": "Documents only. The `ref` of the file held for this item. Absent until a file is sent.",
+            "example": "6757940683"
+          },
+          "doc_status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "REJECTED"
+            ],
+            "description": "Documents only. `PENDING`: not reviewed yet, or waived. `VERIFIED`: accepted. `REJECTED`: upload a replacement.",
+            "example": "REJECTED"
+          },
+          "rejection_reason": {
+            "type": "string",
+            "description": "Documents only. The reviewer's note on this document, if any.",
+            "example": "Letter is for the wrong intake term."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "`true` if the payment can't go to review without it.",
+            "example": true
+          },
+          "required_reason": {
+            "type": "string",
+            "description": "Why it is required on this payment, when it isn't required on every payment. Empty otherwise.",
+            "example": "Required by the payer's bank"
+          }
+        }
+      },
+      "v3_VerificationState": {
+        "type": "object",
+        "description": "What a payment needs and what it already has.",
+        "required": [
+          "payment_id",
+          "order_id",
+          "settlement_status",
+          "business_model",
+          "purpose_code",
+          "fields",
+          "documents"
+        ],
+        "properties": {
+          "payment_id": {
+            "type": "string",
+            "example": "PR6938527534",
+            "description": "The payment's ID (`PR…`)."
+          },
+          "order_id": {
+            "type": "string",
+            "example": "OD3376378679",
+            "description": "The order's ID (`OD…`)."
+          },
+          "settlement_status": {
+            "type": "string",
+            "enum": [
+              "NOT_APPLICABLE",
+              "PAYMENT_PENDING",
+              "PAYMENT_FAILED",
+              "INFO_PENDING",
+              "ACTION_REQUIRED",
+              "UNDER_REVIEW",
+              "VERIFIED",
+              "READY_FOR_SETTLEMENT",
+              "SETTLED",
+              "SETTLEMENT_ERROR",
+              "ON_HOLD",
+              "EXPIRED",
+              "REJECTED"
+            ],
+            "description": "Where the payment stands. It stays `UNDER_REVIEW` after approval: read `review.review_state` for the decision.",
+            "example": "ACTION_REQUIRED"
+          },
+          "linked_primary_payment_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Always `null` for goods.",
+            "example": "PR6938527534"
+          },
+          "business_model": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "B2B",
+              "B2C",
+              null
+            ],
+            "description": "`B2B` or `B2C`. `null` until set.",
+            "example": "B2B"
+          },
+          "purpose_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "The purpose code the payment settles under. `null` until set.",
+            "example": "S0102"
+          },
+          "fields": {
+            "type": "array",
+            "description": "Every field the checklist asks for. With no checklist yet, `business_model` and `purpose_code`: see [If the payment has no type yet](/api-reference/v3/b2b/submit-verification-details#classify-it-first).",
+            "items": {
+              "$ref": "#/components/schemas/v3_VerificationRequirementItem"
+            }
+          },
+          "documents": {
+            "type": "array",
+            "description": "Every document the checklist asks for. Empty while there is no checklist.",
+            "items": {
+              "$ref": "#/components/schemas/v3_VerificationRequirementItem"
+            }
+          },
+          "review": {
+            "type": "object",
+            "description": "EximPe's review. Absent while there is no checklist.",
+            "properties": {
+              "review_state": {
+                "type": "string",
+                "enum": [
+                  "DRAFT",
+                  "FRESH",
+                  "UNDER_REVIEW",
+                  "CHANGES_REQUESTED",
+                  "APPROVED",
+                  "REJECTED",
+                  null
+                ],
+                "description": "Where EximPe's review stands, such as `UNDER_REVIEW` or `CHANGES_REQUESTED`. `null` when no review applies.",
+                "example": "UNDER_REVIEW",
+                "nullable": true
+              },
+              "rejection_reason": {
+                "type": "string",
+                "description": "The reviewer's comment when the details were sent back or rejected. Empty otherwise.",
+                "example": ""
+              },
+              "reviewed_at": {
+                "type": "string",
+                "nullable": true,
+                "description": "When EximPe last decided. ISO 8601. `null` before any decision.",
+                "example": null
+              },
+              "documents": {
+                "type": "array",
+                "description": "Each stored document and its review status.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "doc_type": {
+                      "type": "string",
+                      "example": "invoice",
+                      "description": "The document's code, such as `invoice`."
+                    },
+                    "doc_status": {
+                      "type": "string",
+                      "example": "PENDING",
+                      "description": "`PENDING`, `VERIFIED` or `REJECTED`. B2B payments say `ACCEPTED` instead of `VERIFIED`."
+                    },
+                    "rejection_comment": {
+                      "type": "string",
+                      "example": "",
+                      "description": "The reviewer's note on this document. Empty when there is none."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "clientAuth": {
+        "type": "apiKey",
+        "name": "X-Client-ID",
+        "in": "header",
+        "description": "Your Client ID, from **Developer** in the dashboard.",
+        "x-displayName": "Client ID",
+        "x-example": "your-client-id"
+      },
+      "clientSecretAuth": {
+        "type": "apiKey",
+        "name": "X-Client-Secret",
+        "in": "header",
+        "description": "Your Client Secret. Keep it on your server.",
+        "x-displayName": "Client Secret",
+        "x-example": "your-client-secret"
+      },
+      "merchantAuth": {
+        "type": "apiKey",
+        "name": "X-Merchant-ID",
+        "in": "header",
+        "description": "PSPs only: the sub-merchant this call is for.",
+        "x-displayName": "Merchant ID",
+        "x-example": "your-merchant-id"
+      }
+    },
+    "parameters": {
+      "ApiVersion": {
+        "name": "X-API-Version",
+        "in": "header",
+        "required": false,
+        "description": "API version. Send `3.0.0`.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "3.0.0"
+          ],
+          "default": "3.0.0"
+        },
+        "example": "3.0.0"
+      }
+    }
+  }
+}
