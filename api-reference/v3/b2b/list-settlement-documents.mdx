@@ -11,7 +11,7 @@ Once a B2B-services payment is **settled**, one more compliance step remains: ev
 It is safe to call at any time — it reads, it never re-runs anything. That includes **before** the payment settles: it answers with `is_settled: false` rather than refusing. Only [Submit Settlement Documents](/api-reference/v3/b2b/submit-settlement) refuses on an unsettled payment.
 
 <Note>
-  **B2B services only.** A payment that is not a B2B-services payment is refused. B2B goods has no partner-API settlement path.
+  **This page covers B2B services.** The same endpoint serves B2B goods: see the goods [List Settlement Documents](/api-reference/v3/b2b-goods/list-settlement-documents). Any other payment is refused.
 </Note>
 
 ## Response
@@ -73,7 +73,7 @@ An empty `documents` array means you have uploaded nothing yet — not that noth
 </ParamField>
 
 <ParamField path="doc_type" type="string" required>
-  The type the file was uploaded under — you never send a `doc_type` again after the upload. B2B services has exactly one, `delivery_proof`, and accepts **many files under it**. Goods is the opposite — one file per type — which is why the two flows do not share an endpoint.
+  The type the file was uploaded under — you never send a `doc_type` again after the upload. B2B services has exactly one, `delivery_proof`, and accepts **many files under it**. Goods is the opposite: one file per type.
 </ParamField>
 
 <ParamField path="file_name" type="string" required>
@@ -97,7 +97,7 @@ Reading the set is refused only when the payment itself does not qualify. Both c
 | Cause | `code` | What to do |
 |---|---|---|
 | The payment id does not resolve for this caller | `40360` | The same answer whether it does not exist or belongs to another merchant, so the endpoint never confirms someone else's payment id. |
-| The payment is not a B2B-services payment | `40360` | B2B goods has no partner-API settlement path. |
+| The payment is not a B2B services or B2B goods payment | `40360` | Only B2B payments have settlement documents. |
 
 ```json
 {
