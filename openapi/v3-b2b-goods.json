@@ -239,8 +239,8 @@
                     }
                   },
                   "goods_s0102_icici": {
-                    "summary": "B2B Goods final payment (`S0102`), ICICI buyer",
-                    "description": "Paid by UPI. You answered `importer_bank` with `ICIC`, so the Bill of Entry, invoice and transport document are required.",
+                    "summary": "B2B Goods final payment (`S0102`), documents required",
+                    "description": "Paid by UPI. Based on risk, this payment needs the Bill of Entry, the invoice and the transport document.",
                     "value": {
                       "success": true,
                       "message": "Verification requirements",
@@ -623,7 +623,7 @@
                   }
                 },
                 "goods_s0102_icici": {
-                  "summary": "B2B Goods final payment (`S0102`), ICICI buyer",
+                  "summary": "B2B Goods final payment (`S0102`), documents required",
                   "description": "The importer bank, the Bill of Entry and both documents.",
                   "value": {
                     "fields": {
@@ -650,8 +650,8 @@
                   }
                 },
                 "goods_s0102_other_bank": {
-                  "summary": "B2B Goods final payment (`S0102`), other bank",
-                  "description": "The buyer doesn't bank with ICICI, so the Bill of Entry and documents are optional.",
+                  "summary": "B2B Goods final payment (`S0102`), documents optional",
+                  "description": "This payment doesn't need them, so the Bill of Entry and documents are optional.",
                   "value": {
                     "fields": {
                       "iec": "0315012345",
@@ -1576,7 +1576,7 @@
               "ICICI_PAYER",
               "BANK_NOT_ON_CREDIT"
             ],
-            "description": "When the item applies only in some cases. `ADVANCE_GOODS_PURPOSE_CODE`: `S0101` only. `BANK_NOT_ON_CREDIT`: we couldn't tell the buyer's bank from the payment. `ICICI_PAYER`: required when the buyer banks with ICICI.",
+            "description": "When the item applies only in some cases. `ADVANCE_GOODS_PURPOSE_CODE`: `S0101` only. `BANK_NOT_ON_CREDIT`: we couldn't tell the buyer's bank from the payment. `ICICI_PAYER`: required for some payments, based on risk.",
             "example": "ICICI_PAYER"
           },
           "ref": {
@@ -1606,7 +1606,7 @@
           },
           "required_reason": {
             "type": "string",
-            "description": "Why it is required, when that depends on the buyer's bank, such as `Required by the payer's bank`. Empty otherwise.",
+            "description": "Why it is required, when it is required only for some payments, such as `Required by the payer's bank`. Empty otherwise.",
             "example": "Required by the payer's bank"
           }
         }
