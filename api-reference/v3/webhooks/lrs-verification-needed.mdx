@@ -430,35 +430,11 @@ When nothing that the breakup depends on changes, no new event is sent for it.
 
 ## After a submit that did not pass
 
-Sending everything the list named is not the same as passing. Once a set is complete it is checked: the remitter's PAN against the name and date of birth, the credit's sender against the account holder, the TCS, and that the money received covers what is being settled. Any of those can refuse.
+Sending everything the list named is not the same as passing. Once a set is complete it is checked: the remitter's PAN against the name and date of birth, and the credit's sender against the account holder. Either can refuse.
 
 A refusal arrives as **this same event**, with the same envelope and keys. Only the `message` and the entries differ.
 
 <CodeGroup>
-
-```json The credit is short
-{
-  "event_type": "LRS_VERIFICATION_NEEDED",
-  "event_time": "2026-08-16T10:30:00.123456",
-  "version": "3.0.0",
-  "sequence_number": "550e8400-e29b-41d4-a716-446655440010",
-  "data": {
-    "payment_id": "PR4497584646",
-    "order_id": "OD4646580935",
-    "link_id": null,
-    "verification_status": "ACTION_REQUIRED",
-    "message": "LRS payment: verification did not pass. The payment stays in Action Required until what is listed below is resolved.",
-    "action_required_fields": [
-      {
-        "code": "outstanding",
-        "message": "The credit received does not cover this payment: ₹12500.00 is still short."
-      }
-    ],
-    "payment_verification_expiry": null,
-    "action_required_documents": []
-  }
-}
-```
 
 ```json The PAN would not verify
 {
@@ -512,7 +488,7 @@ A refusal arrives as **this same event**, with the same envelope and keys. Only 
 
 The payment stays in Action Required and you can submit again. Everything you sent is still held against it: fix what is named and re-send only that, since a partial send is merged with what is already there.
 
-There is no separate `outstanding` or `reason` key. The shortfall's rupee figure is in the `outstanding` entry's `message`, a PAN mismatch in `remitter_pan`'s, and so on. Read the two lists the same way as for the requirement event.
+There is no separate `reason` key. A PAN mismatch is in the `remitter_pan` entry's `message`, and so on. Read the two lists the same way as for the requirement event.
 
 ### The codes a refusal names
 
@@ -527,8 +503,6 @@ Each refusal is reported under the code you collected it under, so a fix goes ba
 | A document code | Appears in `action_required_documents`. | Upload the file again and re-submit its `ref`. |
 
 Any other checklist code can also appear, with that item's label as `message`.
-
-`outstanding` is a conclusion, not a code: there is nothing to re-send under that name. The credit is short by the amount its `message` states. The buyer tops up; link the top-up with [`top_up`](/api-reference/v3/lrs/submit-verification-details#linking-a-top-up).
 
 ## When a review sends it back
 

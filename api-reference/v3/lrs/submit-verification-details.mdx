@@ -357,7 +357,6 @@ When the buyer was short, they can pay the rest as further payments. Link those 
 - **It is read on any call that carries it**, `finalize: false` included. Each link sends a new breakup, in the response and on [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#when-a-new-breakup-is-sent).
 - **All or nothing.** If any one id is refused, the whole call is refused and nothing changes.
 - **The group clears when you accept its breakup.** A top-up above what is needed is not refunded: it raises `settle_amount_inr`.
-- **Membership is frozen once the group clears** (`ERR_LRS_MERCHANT_043`). After that, the list can no longer change.
 
 A link is refused, with a named error, when:
 
@@ -485,9 +484,8 @@ Three keys, whatever you sent — and a fourth, `refusal`, on the one response t
     "status": "action_required",
     "outstanding": [],
     "refusal": {
-      "reason": null,
-      "missing": ["outstanding"],
-      "outstanding_rupees": "737.50"
+      "reason": "PAN_NOT_VERIFIED",
+      "missing": ["remitter.pan"]
     }
   }
 }
@@ -521,7 +519,6 @@ Three keys, whatever you sent — and a fourth, `refusal`, on the one response t
   |---|---|
   | `reason` | The headline verdict, upper-case — or `null` when there is no verdict beyond the items in `missing`. |
   | `missing` | What verification still wants, under the tokens listed below. These are not checklist codes. |
-  | `outstanding_rupees` | The shortfall still owed — principal plus MDR, GST and TCS, less what was received — as a rupee string with 2 decimals, e.g. `"737.50"`. `"0.00"` when the refusal is not about money. The amount received is the bank credit for a payment made into a virtual account, and the order amount otherwise. |
 
   `reason` is one of:
 
@@ -532,14 +529,13 @@ Three keys, whatever you sent — and a fourth, `refusal`, on the one response t
   | `PAN_NOT_VERIFIED` | The remitter's PAN is unverified, and could not be verified now. |
   | `PAN_NAME_MISMATCH` | The buyer named on the order is not the PAN's registered holder — the verification vendor's verdict. |
   | `SENDER_NAME_MISMATCH` | The same two names, judged by our own fuzzy match rather than the vendor's. Bank transfers to the virtual account only. |
-  | `S0306_TRAVEL_TYPE_NOT_CONFIGURED` | The payment is `S0306`, and your account's travel type (tour package or other travel) is not set. `missing` is `["purpose_code"]`. Contact EximPe. |
-  | `null` | No headline verdict — `missing` and `outstanding_rupees` are the whole story. |
+  | `null` | No headline verdict — `missing` is the whole story. |
 
   Both name mismatches mean the buyer name and the PAN name disagree; correct whichever is wrong and send again.
 
-  `missing` uses these tokens: `purpose_code`, `remitter.pan`, `declarations`, `primary_person`, `tcs`, `outstanding` (a shortfall), and `documents.<type>` for each document still wanted — `documents.passport`, `documents.offer_letter`, and so on.
+  `missing` uses these tokens: `purpose_code`, `remitter.pan`, `declarations`, `primary_person`, and `documents.<type>` for each document still wanted — `documents.passport`, `documents.offer_letter`, and so on.
 
-  The purpose-code, travel-type and PAN verdicts are reached before anything else is looked at, so each carries exactly one entry in `missing`, and `outstanding_rupees` is `"0.00"`. Only `SENDER_NAME_MISMATCH` and a `null` reason can carry a shortfall, or more than one entry.
+  The purpose-code and PAN verdicts are reached before anything else is looked at, so each carries exactly one entry in `missing`. Only `SENDER_NAME_MISMATCH` and a `null` reason can carry more than one entry.
 
   The same verdict also arrives as [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#after-a-submit-that-did-not-pass).
 </ParamField>
@@ -556,13 +552,13 @@ Three keys, whatever you sent — and a fourth, `refusal`, on the one response t
 
 The checklist is satisfied; verification refused.
 
-The verdict arrives as [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#after-a-submit-that-did-not-pass), same event type and same shape as any other, with the conclusion folded into the relevant entry's `message` — a shortfall's rupee figure, a PAN that would not verify, a sender who is not the account holder.
+The verdict arrives as [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#after-a-submit-that-did-not-pass), same event type and same shape as any other, with the conclusion folded into the relevant entry's `message` — a PAN that would not verify, a sender who is not the account holder.
 
 ## Completion
 
 `finalize` defaults to `true` and applies only to a **complete** set. It never forces an incomplete one through. Pass `finalize: false` only to save without filing.
 
-When a complete set is filed it goes through verification — PAN verification, the sender-to-account-holder match, the TCS recomputation and the exactly-once LRS counter posting. `in_review` means all of that passed.
+When a complete set is filed it goes through verification — PAN verification and the sender-to-account-holder match. The LRS counter was already posted when the breakup was accepted. `in_review` means all of that passed.
 
 **A complete LRS set is always filed.** Sending the last outstanding item triggers verification on that same call, so the response answers `in_review` or `action_required` rather than `complete`. You only see `complete` here if you held the filing back with `finalize: false`.
 

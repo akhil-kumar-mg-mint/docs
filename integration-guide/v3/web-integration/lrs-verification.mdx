@@ -23,7 +23,7 @@ Two calls, in order:
 2. **[Quote LRS Amount](/api-reference/v3/lrs/quote)** — tells you the full amount to ask the buyer for, inclusive of TCS and our fee. Ask for that figure, and the payment covers itself.
 
 <Note>
-  **PSPs: the fee in that quote is the sub-merchant's.** Our fee and the GST on it resolve against the account the payment settles to. When the details are filed on [Submit Verification Details](/api-reference/v3/lrs/submit-verification-details), TCS is recomputed against the buyer's LRS usage at that moment, and the fee against the payment's own payment method. The filed figure can therefore differ. Any shortfall shows as `refusal.outstanding_rupees`.
+  **PSPs: the fee in that quote is the sub-merchant's.** Our fee and the GST on it resolve against the account the payment settles to. When the money lands, the [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup) prices TCS against the buyer's LRS usage at that moment, and the fee against the payment's own payment method. The breakup can therefore differ from the quote. Any gap shows as its `topup_needed_inr`.
 </Note>
 
 ## Once the money lands
