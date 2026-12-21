@@ -1,0 +1,187 @@
+---
+title: "B2B Goods Verification"
+description: "A company in India imports physical goods from you. Pick the purpose code, then send what it needs."
+---
+
+Use this page when **a company in India** pays you for **physical goods** that you ship to India.
+
+| | |
+| - | - |
+| Who pays | A company in India that imports goods |
+| Category | Goods (physical products shipped cross-border) |
+| Purpose code | `S0101` when the buyer pays before the goods arrive. `S0102` when the buyer pays for goods already shipped |
+| Steps before payment | None |
+| Buyer check | We verify the buyer's Import Export Code (IEC), the 10-character ID an Indian company needs to import goods. The name on the IEC must match the buyer name on the order |
+| Documents | `S0101`: the proforma invoice, optional. `S0102`: the invoice and the transport document, when we ask for them. See [Bill of Entry](#bill-of-entry-s0102-only). After settlement: the commercial invoice and the transport document, unless you gave them before |
+
+## Pick the purpose code
+
+A goods account usually has both `S0101` and `S0102`. Send the one that fits each payment as `purpose_code` when you create the order.
+
+- **The buyer pays before the goods arrive (an advance):** send `S0101`, with the date the goods are due as `delivery_due_date`.
+- **The buyer pays after the goods are shipped (the final payment):** send `S0102`, with no `delivery_due_date`: Create Order refuses it on `S0102`. After payment, we may ask for the [Bill of Entry](#bill-of-entry-s0102-only).
+
+<CodeGroup>
+```json Create Order, advance (S0101)
+{
+  "amount": "250000.00",
+  "currency": "INR",
+  "reference_id": "PO-2026-0418",
+  "collection_mode": "hosted_payment",
+  "return_url": "https://example.com/paid",
+  "purpose_code": "S0101",
+  "delivery_due_date": "2027-01-20",
+  "buyer": {
+    "name": "Acme Traders Pvt Ltd",
+    "email": "accounts@acme.in",
+    "phone": "+919876543210",
+    "address": { "line_1": "12 Market Road", "city": "Mumbai", "state": "Maharashtra", "postal_code": "400001" }
+  },
+  "product": { "name": "Laptops", "type_of_goods": "physical_goods", "hs_code": "84713010" },
+  "invoice": { "number": "PI-2026-0418", "date": "2026-12-09" }
+}
+```
+
+```json Create Order, final payment (S0102)
+{
+  "amount": "250000.00",
+  "currency": "INR",
+  "reference_id": "PO-2026-0418-F",
+  "collection_mode": "hosted_payment",
+  "return_url": "https://example.com/paid",
+  "purpose_code": "S0102",
+  "buyer": {
+    "name": "Acme Traders Pvt Ltd",
+    "email": "accounts@acme.in",
+    "phone": "+919876543210",
+    "address": { "line_1": "12 Market Road", "city": "Mumbai", "state": "Maharashtra", "postal_code": "400001" }
+  },
+  "product": { "name": "Laptops", "type_of_goods": "physical_goods", "hs_code": "84713010" },
+  "invoice": { "number": "CI-2026-0418", "date": "2026-12-08" }
+}
+```
+</CodeGroup>
+
+`invoice` is the proforma invoice on `S0101` and the commercial invoice on `S0102`.
+
+With both codes on the account, there is no default. If you leave `purpose_code` out, the payment waits after it is paid, and `VERIFICATION_NEEDED` lists `purpose_code`. Send it then: see [If the payment has no type yet](/api-reference/v3/b2b/submit-verification-details#classify-it-first).
+
+## Details to send
+
+The buyer is the Indian company that pays you: use their name and Indian address. Send these on Create Order where you can. Whatever is still missing after payment, `VERIFICATION_NEEDED` lists. Send it under the name in **Send as**.
+
+| Detail | Send as |
+| - | - |
+| Buyer's company name | `buyer_name`<br/>On the order: `buyer.name` |
+| Address, line 1 | `buyer_address_line_1`<br/>On the order: `buyer.address.line_1` |
+| City | `buyer_city`<br/>On the order: `buyer.address.city` |
+| State | `buyer_state`<br/>On the order: `buyer.address.state` |
+| PIN code (Indian postcode, 6 digits) | `buyer_postal_code`<br/>On the order: `buyer.address.postal_code` |
+| Email | `buyer_email`<br/>On the order: `buyer.email` |
+| Phone, with country code | `buyer_phone`<br/>On the order: `buyer.phone` |
+| Buyer's Import Export Code | `iec` |
+| HS code of the goods (8 digits) | `hs_code`<br/>On the order: `product.hs_code` |
+| Invoice number | `invoice_number`<br/>On the order: `invoice.number` |
+| Invoice date | `invoice_date`<br/>On the order: `invoice.date` |
+| Product name<br/>*Optional* | `product_name`<br/>On the order: `product.name` |
+| Date the goods are due<br/>*`S0101` only* | `delivery_due_date`<br/>On the order: `delivery_due_date` |
+| The buyer's bank<br/>*Only when we ask* | `importer_bank_code` and `importer_bank_name` |
+
+An **HS code** classifies goods for customs. Find yours with [Search HS Codes](/api-reference/v3/reference-data/hs-codes).
+
+### The buyer's bank
+
+We usually see the buyer's bank from the payment. When we can't, `VERIFICATION_NEEDED` lists `importer_bank`. Ask the buyer which bank they paid from, then send `importer_bank_code` (`ICIC` or `OTHER`), with `importer_bank_name` for `OTHER`. On `S0101` it is optional.
+
+### Bill of Entry (`S0102` only)
+
+The Bill of Entry is the customs record of the goods arriving in India.
+
+We don't ask for it on every `S0102` payment. We pick payments based on risk and a sampling rate. When we pick a payment, we tell you: `VERIFICATION_NEEDED` lists the Bill of Entry fields, the invoice and the transport document, and [Get Verification Requirements](/api-reference/v3/b2b-goods/verification-requirements) shows them as required. The payment settles once you send them. On other payments, send them if you have them.
+
+| Detail | Send as |
+| - | - |
+| Bill of Entry number | `boe_number` |
+| Bill of Entry value | `boe_value`, such as `"3000.00"` |
+| Currency of that value | `boe_currency`, a 3-letter code such as `USD` |
+| Bill of Entry date | `boe_date` |
+| Port code | `port_code`, the customs port, such as `INNSA1` |
+| AD code | `ad_code`, the Authorised Dealer code of the buyer's bank, printed on the Bill of Entry |
+
+## Documents to send
+
+| Document | Send as | When |
+| - | - | - |
+| Proforma invoice | `invoice` | `S0101`. Optional |
+| Commercial invoice | `invoice` | `S0102`. Required when we ask for it |
+| Transport document, such as the bill of lading or airway bill | `transport_document` | `S0102`. Required when we ask for it |
+
+Upload each file with [Upload Document](/api-reference/v3/b2b-goods/upload-document), then send everything with [Submit B2B Goods Verification Details](/api-reference/v3/b2b-goods/submit-verification-details).
+
+After settlement, we also need the commercial invoice and the transport document. Any you already gave before settlement count, so we don't ask again. A commercial invoice you sent as `invoice` counts. A proforma invoice doesn't. See [What happens next](#what-happens-next).
+
+<RequestExample>
+```bash Submit B2B Goods Verification Details, S0102
+curl -X POST https://api-pacb-uat.eximpe.com/pg/payments/PR4410982231/verification/ \
+  -H "X-Client-ID: $EXIMPE_CLIENT_ID" \
+  -H "X-Client-Secret: $EXIMPE_CLIENT_SECRET" \
+  -H "X-API-Version: 3.0.0" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "fields": {
+      "iec": "0315012345",
+      "importer_bank_code": "OTHER",
+      "importer_bank_name": "HDFC Bank",
+      "boe_number": "7654321",
+      "boe_value": "3000.00",
+      "boe_currency": "USD",
+      "boe_date": "2026-12-02",
+      "port_code": "INNSA1",
+      "ad_code": "6390005"
+    },
+    "documents": [
+      { "code": "invoice", "ref": "8d1e4b2a-0c7f-4e93-b5a8-61f2d9c3e7b4" },
+      { "code": "transport_document", "ref": "2b7f0c91-4a3e-4d8b-9e15-7c6a2f0d1b38" }
+    ]
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json Filed for review
+{
+  "success": true,
+  "message": "Verification details received",
+  "data": {
+    "payment_id": "PR4410982231",
+    "status": "in_review",
+    "outstanding": []
+  }
+}
+```
+</ResponseExample>
+
+The example is a final payment that needs the Bill of Entry and both documents, on an order that already had the buyer, invoice and HS code.
+
+## What happens next
+
+<Steps>
+  <Step title="The money arrives">
+    You get `PAYMENT_SUCCESSFUL`. If anything is missing, `VERIFICATION_NEEDED` lists it.
+  </Step>
+  <Step title="You send the details">
+    We check the IEC as soon as you send it. When nothing required is missing, the payment goes to our review.
+  </Step>
+  <Step title="We review and settle">
+    Approved payments are settled to you: see [Settlements](/api-reference/v3/settlement/list). If we need a change, you get `VERIFICATION_NEEDED` again, with our comment in `message`. Fix it and send again. The result comes as `VERIFICATION_STATUS`.
+  </Step>
+  <Step title="After it settles, send the remaining documents">
+    Check [List Settlement Documents](/api-reference/v3/b2b-goods/list-settlement-documents): `required_doc_types` lists what is still owed, `commercial_invoice` and `transport_document`. Upload one of each with [Upload Document](/api-reference/v3/b2b-goods/upload-document), then send the `ref`s with [Submit Settlement Documents](/api-reference/v3/b2b-goods/submit-settlement). If the list is empty, you gave everything before settlement and there is nothing to do.
+  </Step>
+</Steps>
+
+## When something goes wrong
+
+- **The IEC is refused:** check it with the buyer. It must be 10 characters, active, and in the same name as `buyer.name` on the order.
+- **An `S0101` payment has no `delivery_due_date`:** we can't settle it until you send the due date.
+- **`purpose_code` is refused:** the account isn't enabled for that code. Ask EximPe.

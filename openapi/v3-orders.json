@@ -1096,6 +1096,13 @@
             "description": "FEMA/FETERS purpose code this order settles under (e.g. `S0802`). Optional. Must be active and enabled on your account. If omitted and your account has exactly one allowed purpose code, that code is used. Otherwise the order is created without one, and you supply it after payment when the `VERIFICATION_NEEDED` webhook asks for it.",
             "example": "S0802"
           },
+          "delivery_due_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Due date of delivery of the goods, in YYYY-MM-DD format. Today or later (IST). Optional. Refused on an S0102 order. Send it here, not inside `invoice`: `invoice.delivery_due_date` is refused with a 400.",
+            "example": "2027-01-15"
+          },
           "buyer": {
             "description": "The buyer paying for this order. `name`, `email`, `phone` and `address` (including `postal_code`) are required.",
             "allOf": [
@@ -1385,12 +1392,6 @@
                 "format": "date",
                 "description": "Invoice date in YYYY-MM-DD format"
               },
-              "delivery_due_date": {
-                "type": "string",
-                "format": "date",
-                "nullable": true,
-                "description": "Due date of delivery, in YYYY-MM-DD format"
-              },
               "file": {
                 "type": "string",
                 "nullable": true,
@@ -1398,7 +1399,13 @@
               }
             },
             "nullable": true,
-            "description": "Invoice details. `null` when the order has no invoice number, date, delivery due date or file."
+            "description": "Invoice details. `null` when the order has no invoice number, date or file."
+          },
+          "delivery_due_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Due date of delivery of the goods, in YYYY-MM-DD format. `null` when not set."
           },
           "air_waybills": {
             "type": "array",
