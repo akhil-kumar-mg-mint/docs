@@ -19,7 +19,7 @@ Use this page when **a company in India** pays you for **physical goods** that y
 A goods account usually has both `S0101` and `S0102`. Send the one that fits each payment as `purpose_code` when you create the order.
 
 - **The buyer pays before the goods arrive (an advance):** send `S0101`, with the date the goods are due as `delivery_due_date`.
-- **The buyer pays after the goods are shipped (the final payment):** send `S0102`, with no `delivery_due_date`. After payment, we may ask for the [Bill of Entry](#bill-of-entry-s0102-only).
+- **The buyer pays after the goods are shipped (the final payment):** send `S0102`, with no `delivery_due_date`: Create Order refuses it on `S0102`. After payment, we may ask for the [Bill of Entry](#bill-of-entry-s0102-only).
 
 <CodeGroup>
 ```json Create Order, advance (S0101)
@@ -183,6 +183,5 @@ The example is a final payment that needs the Bill of Entry and both documents, 
 ## When something goes wrong
 
 - **The IEC is refused:** check it with the buyer. It must be 10 characters, active, and in the same name as `buyer.name` on the order.
-- **Create Order refuses `delivery_due_date`:** on an `S0102` order, leave it out.
 - **An `S0101` payment has no `delivery_due_date`:** we can't settle it until you send the due date.
 - **`purpose_code` is refused:** the account isn't enabled for that code. Ask EximPe.
