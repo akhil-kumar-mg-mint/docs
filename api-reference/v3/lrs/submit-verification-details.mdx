@@ -396,7 +396,6 @@ A payment is short when its [breakup](/api-reference/v3/webhooks/lrs-verificatio
 - **The same financial year.** A top-up must be in the same financial year as the payment it tops up.
 - **A credit that can no longer be linked is refunded.** Once the group is in a settlement file (`ERR_LRS_TOPUP_IN_FILE`), or for a credit in another financial year (`ERR_LRS_TOPUP_OTHER_FY`), the link is refused and the credit is to be refunded in full. It gets no breakup, and accepting it answers `422` `ERR_LRS_REFUND_NEEDED`.
 
-
 ### Refunding payments in a top-up group
 
 Refunds follow the group's state. A refusal comes back as a `400` with code `ERR_REFUND_002` and the reason in `details`.
