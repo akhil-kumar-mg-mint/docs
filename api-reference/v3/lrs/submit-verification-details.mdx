@@ -44,7 +44,7 @@ There is nothing to map between them — every one of those places names an item
 
 ## The body depends on the checklist
 
-There is one endpoint and one envelope — `fields`, `documents`, `persons`, `finalize` — but **what belongs inside them is decided by the payment's checklist**, not by you. That checklist comes from the order's business model and purpose code together.
+There is one endpoint and one envelope — `fields`, `documents`, `persons`, `top_up`, `accept_breakup`, `finalize` — but **what belongs inside them is decided by the payment's checklist**, not by you. That checklist comes from the order's business model and purpose code together.
 
 You never have to work out which set applies: `GET` the same path and it tells you, or read the codes off the event.
 
@@ -70,9 +70,9 @@ Complete bodies for every LRS purpose code, built from the live checklists:
     "invoice_date": "2026-08-01",
     "remitter_pan": "ABCPK1234F",
     "remitter_dob": "1985-04-12",
-    "buyer_declaration": true,
-    "amount_to_be_settled": "150000.00"
+    "buyer_declaration": true
   },
+  "accept_breakup": true,
   "persons": [
     {
       "is_remitter": false,
@@ -106,9 +106,9 @@ Complete bodies for every LRS purpose code, built from the live checklists:
     "invoice_date": "2026-08-01",
     "remitter_pan": "ABCPK1234F",
     "remitter_dob": "1985-04-12",
-    "buyer_declaration": true,
-    "amount_to_be_settled": "150000.00"
+    "buyer_declaration": true
   },
+  "accept_breakup": true,
   "persons": [
     {
       "is_remitter": false,
@@ -140,9 +140,9 @@ Complete bodies for every LRS purpose code, built from the live checklists:
     "invoice_date": "2026-08-01",
     "remitter_pan": "ABCPK1234F",
     "remitter_dob": "1985-04-12",
-    "buyer_declaration": true,
-    "amount_to_be_settled": "150000.00"
+    "buyer_declaration": true
   },
+  "accept_breakup": true,
   "finalize": true
 }
 ```
@@ -161,9 +161,9 @@ Complete bodies for every LRS purpose code, built from the live checklists:
     "invoice_date": "2026-08-01",
     "remitter_pan": "ABCPK1234F",
     "remitter_dob": "1985-04-12",
-    "buyer_declaration": true,
-    "amount_to_be_settled": "150000.00"
+    "buyer_declaration": true
   },
+  "accept_breakup": true,
   "persons": [
     {
       "is_remitter": true,
@@ -184,6 +184,8 @@ Complete bodies for every LRS purpose code, built from the live checklists:
 
 </CodeGroup>
 
+You do not send the amount to settle: EximPe works it out from what was received, as the payment's [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup), and `"accept_breakup": true` beside `fields` accepts it. See [Accepting the breakup](#accepting-the-breakup).
+
 The three travel codes take an identical body. They differ in what the remittance is *for* — other travel, medical treatment, pilgrimage — not in what you must collect. Travel asks for **no documents**, and asks for [`persons`](#persons) only when your account [collects traveller details](#verification-level).
 
 **Education is always asked for one person: the student.** The parent or sponsor who pays is not a second entry — they are identified by `remitter_pan` and `remitter_dob` in `fields`. Sending a student who is not the remitter is what makes `relationship_declaration` owed. If the remitter is the student, send only `[{ "is_remitter": true }]` (with a `passport_number` on `S0305`) and it drops out.
@@ -196,7 +198,7 @@ The three travel codes take an identical body. They differ in what the remittanc
 |---|:---:|:---:|:---:|
 | Buyer and invoice fields | same | same | same |
 | Buyer address line 1, city and state | optional | optional | optional |
-| Remitter identity, declaration, `amount_to_be_settled` | same | same | same |
+| Remitter identity, declaration, `accept_breakup` | same | same | same |
 | `persons` | exactly one person: the student | exactly one person: the student | only if your account collects traveller details: every traveller, the remitter included |
 | Passport number on each person | required, the remitter included | not asked for | required |
 | Required documents | `offer_letter`, `passport`, `student_id_or_visa` | `offer_letter`, `student_id` | none |
@@ -216,7 +218,6 @@ Field values are strings, numbers or booleans.
 | Kind | Send |
 |---|---|
 | Dates (`invoice_date`, `remitter_dob`, and `dob` on a person) | `YYYY-MM-DD` |
-| Amounts (`amount_to_be_settled`) | A decimal string in rupees, e.g. `"150000.00"` |
 | `buyer_declaration` | `true`, once the payer has affirmed the wording in the item's `message` |
 | `business_model` | `B2B` or `B2C`. Case-insensitive. |
 | `purpose_code` | A FEMA/FETERS code the account this payment **settles to** is allow-listed for, e.g. `S0305`. Case-insensitive. For a PSP that is the sub-merchant on the order, not the calling credential. |
@@ -285,6 +286,57 @@ The rules on a single entry answer under `40359`, with the message in `details`:
 | `Only one person can be marked as the remitter.` | More than one entry has `is_remitter: true`. |
 | Format errors | Name the field in `details`; fix the value and send again. |
 
+## Accepting the breakup
+
+Every LRS payment has a [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup): EximPe works out the amount to be settled from what was received, and you accept it. Until you do, its checklist lists `accept_breakup` ("Accept the breakup") and the payment stays in Action Required.
+
+Accept with the top-level key `accept_breakup`, beside `fields` — not as a key inside `fields`:
+
+```json
+{
+  "fields": {
+    "invoice_number": "INV-2026-0041",
+    "invoice_date": "2026-08-01"
+  },
+  "accept_breakup": true
+}
+```
+
+| Key | |
+|---|---|
+| `accept_breakup` | Optional boolean. `true` accepts the payment's latest breakup. Leave it out, or send `false`, to send details without accepting. |
+
+- **It accepts the latest breakup.** The breakup is worked out again on the call, with the TCS rate and financial year of that day, and those are the figures filed. The response's `breakup` is the one accepted, with `accepted: true`. Read the figures from it rather than from an earlier event.
+- **It can ride with anything else.** Fields, documents and `persons` in the same call are saved first, then the breakup is accepted. It works with `finalize` `true` or `false`.
+- **The accept counts at once.** `settle_amount_inr` is counted against the buyer's LRS usage on the call, even while documents are still owed. The payment moves to review once every other item is in.
+- **Send more is up to you.** Accepting a breakup with `topup_needed_inr` above `"0.00"` settles the lower `settle_amount_inr` it shows. To settle more, link a top-up first and accept the new breakup.
+- **A call that links a top-up never accepts.** If the call carries `top_up`, the top-up is linked, nothing is accepted even with `accept_breakup: true`, and the response carries the new breakup. Accept it on a later call.
+- **Accepting again is safe.** It answers `200` with the accepted breakup and changes nothing.
+- **Some changes undo an accept.** Linking a top-up or changing the remitter's PAN before the payment is in a settlement file returns it to Action Required with a new breakup, and you accept again. If the bank finds TCS applies when it settles, the payment also comes back with a new breakup. Each of these sends [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#when-a-new-breakup-is-sent).
+
+Anyone who may send verification details for the payment may accept it. There is no reminder, expiry or automatic accept.
+
+A breakup that cannot be accepted answers `422`, and nothing is filed:
+
+| `error.code` | When |
+|---|---|
+| `ERR_LRS_CREDIT_TOO_SMALL` | The breakup settles ₹0.00 (`blocked_reason` `credit_too_small`). |
+| `ERR_LRS_OVER_LIMIT` | The breakup settles more than ₹25,00,000, the limit for one remittance (`blocked_reason` `over_lrs_limit`). |
+| `ERR_LRS_REFUND_NEEDED` | The payment is a credit that could not be linked as a top-up — its group was already in a settlement file, or it is in another financial year — and is to be refunded in full. |
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "ERR_LRS_OVER_LIMIT",
+    "message": "The amount to be settled is over the LRS limit, so the breakup cannot be accepted.",
+    "details": {}
+  }
+}
+```
+
+Sending `accept_breakup: true` on a payment that has no breakup yet — a bank transfer whose PAN is not verified yet — is a `400` with `ERR_LRS_NO_BREAKUP`. Details sent on the same call are saved; accept once the breakup arrives on [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup).
+
 ## Linking a top-up
 
 When the buyer was short, they can pay the rest as further payments. Link those payments to the short one with `top_up`, sent on the **short payment's own** call:
@@ -302,19 +354,17 @@ When the buyer was short, they can pay the rest as further payments. Link those 
 - **Send the full list every time.** An id you leave out is unlinked, and `[]` removes every link. Leave `top_up` out entirely and the links stay as they are. At most 20 ids per call.
 - **It can go alone.** Once the verification details are on file for this payment, `top_up` is all you need to send. Nothing else has to be repeated.
 - **The link is declared by the short payment.** A top-up never declares it on its own call.
-- **It is read when the call files.** With `finalize: false`, or while the set is still incomplete, `top_up` is not applied.
+- **It is read on any call that carries it**, `finalize: false` included. Each link sends a new breakup, in the response and on [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#when-a-new-breakup-is-sent).
 - **All or nothing.** If any one id is refused, the whole call is refused and nothing changes.
-- **The group clears on the call that covers what is owed** — principal, our fee, the GST on it and the TCS, counting the short payment and every top-up. Nothing else needs to be sent. A credit that overpays does not block it; the excess is refunded, newest top-up first.
-- **Membership is frozen once the group clears** (`ERR_LRS_MERCHANT_043`). After that, the list can no longer change.
+- **The group clears when you accept its breakup.** A top-up above what is needed is not refunded: it raises `settle_amount_inr`.
 
 A link is refused, with a named error, when:
 
 - the short payment has no verification details on file yet (`ERR_LRS_MERCHANT_044`);
 - the short payment is itself a top-up of another payment (`ERR_LRS_MERCHANT_045`);
-- the short payment is not waiting for action, or is not short;
+- the short payment is in a settlement file already, or is not short (its `topup_needed_inr` is `"0.00"`);
 - manual verification is not on for both the short payment and the top-up;
 - the short payment or the top-up was not collected by EximPe;
-- your account derives the amount to be settled;
 - the top-up is not waiting for action, or its counter is already posted;
 - the top-up belongs to another merchant;
 - the top-up is already in another group, or has top-ups of its own (`ERR_LRS_MERCHANT_037`, `ERR_LRS_MERCHANT_038`);
@@ -335,8 +385,16 @@ A top-up whose order carries a purpose code must carry the short payment's purpo
 </Note>
 
 <Note>
-  **The Rs 25,00,000 limit applies to the principal of one remittance** — the principal declared on the short payment's call. Top-ups pay toward it and do not add to it. A principal above it is refused with `ERR_LRS_MERCHANT_052`, and [Quote LRS Amount](/api-reference/v3/lrs/quote) returns `refusal_reason: "lrs_remittance_cap_exceeded"`.
+  **The Rs 25,00,000 limit applies to one remittance** — the `settle_amount_inr` of the group's breakup. A breakup above it says `blocked_reason: "over_lrs_limit"` and cannot be accepted (`ERR_LRS_OVER_LIMIT`), and [Quote LRS Amount](/api-reference/v3/lrs/quote) returns `refusal_reason: "lrs_remittance_cap_exceeded"`.
 </Note>
+
+### Top-ups and the breakup
+
+A payment is short when its [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup)'s `topup_needed_inr` is above `"0.00"`.
+
+- **The payment may be in Action Required, or under review and not yet in a settlement file.** Linking to an accepted payment undoes the accept: it returns to Action Required and you accept the new breakup.
+- **The same financial year.** A top-up must be in the same financial year as the payment it tops up.
+- **A credit that can no longer be linked is refunded.** Once the group is in a settlement file (`ERR_LRS_TOPUP_IN_FILE`), or for a credit in another financial year (`ERR_LRS_TOPUP_OTHER_FY`), the link is refused and the credit is to be refunded in full. It gets no breakup, and accepting it answers `422` `ERR_LRS_REFUND_NEEDED`.
 
 ### Refunding payments in a top-up group
 
@@ -360,7 +418,7 @@ Send three fields today and two tomorrow and you have sent five. Nothing you sen
 
 ## The response
 
-Three keys, whatever you sent — and a fourth, `refusal`, on the one response that has something more to say: a complete set that did not pass verification.
+Three keys, whatever you sent — and a fourth, `refusal`, on the one response that has something more to say: a complete set that did not pass verification. An LRS payment also carries `breakup` and `warnings`.
 
 <CodeGroup>
 
@@ -388,6 +446,34 @@ Three keys, whatever you sent — and a fourth, `refusal`, on the one response t
 }
 ```
 
+```json Breakup accepted and filed
+{
+  "success": true,
+  "message": "Verification details received",
+  "data": {
+    "payment_id": "PR5208816407",
+    "status": "in_review",
+    "outstanding": [],
+    "breakup": {
+      "total_received_inr": "120000.00",
+      "mdr_inr": "2760.00",
+      "gst_inr": "496.80",
+      "tcs_inr": "19457.20",
+      "settle_amount_inr": "97286.00",
+      "expected_settle_inr": "116743.20",
+      "topup_needed_inr": "24000.00",
+      "mdr_rate_percent": "2.30",
+      "tcs_rate_percent": "20.00",
+      "rounding_inr": "0.00",
+      "blocked_reason": null,
+      "tcs_category": "S0306_OTHER_TRAVEL",
+      "accepted": true
+    },
+    "warnings": []
+  }
+}
+```
+
 ```json Complete, but verification did not pass it
 {
   "success": true,
@@ -397,9 +483,8 @@ Three keys, whatever you sent — and a fourth, `refusal`, on the one response t
     "status": "action_required",
     "outstanding": [],
     "refusal": {
-      "reason": null,
-      "missing": ["outstanding"],
-      "outstanding_rupees": "737.50"
+      "reason": "PAN_NOT_VERIFIED",
+      "missing": ["remitter.pan"]
     }
   }
 }
@@ -433,7 +518,6 @@ Three keys, whatever you sent — and a fourth, `refusal`, on the one response t
   |---|---|
   | `reason` | The headline verdict, upper-case — or `null` when there is no verdict beyond the items in `missing`. |
   | `missing` | What verification still wants, under the tokens listed below. These are not checklist codes. |
-  | `outstanding_rupees` | The shortfall still owed — principal plus MDR, GST and TCS, less what was received — as a rupee string with 2 decimals, e.g. `"737.50"`. `"0.00"` when the refusal is not about money. The amount received is the bank credit for a payment made into a virtual account, and the order amount otherwise. |
 
   `reason` is one of:
 
@@ -444,29 +528,36 @@ Three keys, whatever you sent — and a fourth, `refusal`, on the one response t
   | `PAN_NOT_VERIFIED` | The remitter's PAN is unverified, and could not be verified now. |
   | `PAN_NAME_MISMATCH` | The buyer named on the order is not the PAN's registered holder — the verification vendor's verdict. |
   | `SENDER_NAME_MISMATCH` | The same two names, judged by our own fuzzy match rather than the vendor's. Bank transfers to the virtual account only. |
-  | `S0306_TRAVEL_TYPE_NOT_CONFIGURED` | The payment is `S0306`, and your account's travel type (tour package or other travel) is not set. `missing` is `["purpose_code"]`. Contact EximPe. |
-  | `null` | No headline verdict — `missing` and `outstanding_rupees` are the whole story. |
+  | `null` | No headline verdict — `missing` is the whole story. |
 
   Both name mismatches mean the buyer name and the PAN name disagree; correct whichever is wrong and send again.
 
-  `missing` uses these tokens: `purpose_code`, `remitter.pan`, `declarations`, `primary_person`, `tcs`, `outstanding` (a shortfall), `derived_amount_credit_too_small` (the credit is too small to settle), and `documents.<type>` for each document still wanted — `documents.passport`, `documents.offer_letter`, and so on.
+  `missing` uses these tokens: `purpose_code`, `remitter.pan`, `declarations`, `primary_person`, and `documents.<type>` for each document still wanted — `documents.passport`, `documents.offer_letter`, and so on.
 
-  The purpose-code, travel-type and PAN verdicts are reached before anything else is looked at, so each carries exactly one entry in `missing`, and `outstanding_rupees` is `"0.00"`. Only `SENDER_NAME_MISMATCH` and a `null` reason can carry a shortfall, or more than one entry.
+  The purpose-code and PAN verdicts are reached before anything else is looked at, so each carries exactly one entry in `missing`. Only `SENDER_NAME_MISMATCH` and a `null` reason can carry more than one entry.
 
   The same verdict also arrives as [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#after-a-submit-that-did-not-pass).
+</ParamField>
+
+<ParamField path="breakup" type="object | null">
+  On every LRS payment: the payment's breakup after this call — the one accepted, with `accepted: true`, when this call accepted it, or the new one when this call linked a top-up. `null` when the payment has no breakup. Same keys as on [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup).
+</ParamField>
+
+<ParamField path="warnings" type="array">
+  On every LRS payment: a list of `{code, field, message}`, `[]` when there is nothing to warn about. A warning never stops the call. Branch on `code`, not `message`.
 </ParamField>
 
 ### `outstanding` is empty and `status` is `action_required`
 
 The checklist is satisfied; verification refused.
 
-The verdict arrives as [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#after-a-submit-that-did-not-pass), same event type and same shape as any other, with the conclusion folded into the relevant entry's `message` — a shortfall's rupee figure, a PAN that would not verify, a sender who is not the account holder.
+The verdict arrives as [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#after-a-submit-that-did-not-pass), same event type and same shape as any other, with the conclusion folded into the relevant entry's `message` — a PAN that would not verify, a sender who is not the account holder.
 
 ## Completion
 
 `finalize` defaults to `true` and applies only to a **complete** set. It never forces an incomplete one through. Pass `finalize: false` only to save without filing.
 
-When a complete set is filed it goes through verification — PAN verification, the sender-to-account-holder match, the TCS recomputation and the exactly-once LRS counter posting. `in_review` means all of that passed.
+When a complete set is filed it goes through verification — PAN verification and the sender-to-account-holder match. The LRS counter was already posted when the breakup was accepted. `in_review` means all of that passed.
 
 **A complete LRS set is always filed.** Sending the last outstanding item triggers verification on that same call, so the response answers `in_review` or `action_required` rather than `complete`. You only see `complete` here if you held the filing back with `finalize: false`.
 
@@ -476,20 +567,20 @@ A refusal is a successful `200` that reports `action_required`. If verification 
 
 Every refusal is answered in the standard error envelope.
 
-Every refusal is a `400`, whatever the reason, except a PAN check that could not run because the PAN provider is unavailable, which is a `503` (`ERR_LRS_MERCHANT_006`). The code inside the envelope is what tells refusals apart, not the status.
+Every refusal is a `400`, whatever the reason, except a PAN check that could not run because the PAN provider is unavailable, which is a `503` (`ERR_LRS_MERCHANT_006`), and a breakup that cannot be accepted, which is a `422` (see [Accepting the breakup](#accepting-the-breakup)). The code inside the envelope is what tells refusals apart, not the status.
 
 | `error.code` | When |
 |---|---|
-| `40359` | The send itself is wrong — see the codes below. Also: the payment has no checklist, and you did not send the classifying pair. Also: `purpose_code` or `amount_to_be_settled` changed after the payment was counted against the buyer's LRS limit. Refund and collect again. |
+| `40359` | The send itself is wrong — see the codes below. Also: the payment has no checklist, and you did not send the classifying pair. Also: `purpose_code` changed after the payment was counted against the buyer's LRS limit. Refund and collect again. |
 | `40360` | No such payment for this merchant — the same answer whether it does not exist or belongs to someone else. Also: the verification has already been filed and details can no longer be changed, or the payment was rejected or fully refunded. Nothing you send reopens a rejected payment. Read `settlement_status` from the [`GET`](/api-reference/v3/lrs/verification-requirements) first. |
 | `ERR_DECLARATION_001` | `buyer_declaration` was sent as something other than `true` or `false`. `details` names the field. |
 | `ERR_IMPORT_VERIFICATION_003` | `business_model` and `purpose_code` do not belong together — a business buyer filing an LRS code, for example. `details.purpose_code` names the pair. |
 | `ERR_LRS_MERCHANT_016` to `ERR_LRS_MERCHANT_019` | The `persons` list breaks a purpose-code rule — see [Person errors](#person-errors). |
 | `ERR_LRS_MERCHANT_006` | The PAN provider could not answer (`503`). Your details are saved; retry the same call. |
-| `ERR_LRS_MERCHANT_022` | `amount_to_be_settled` was sent, but your account works it out itself. Leave it out. |
-| `ERR_LRS_MERCHANT_024` · `ERR_LRS_MERCHANT_025` | Amount could not be derived — contact EximPe. |
+| `ERR_LRS_CREDIT_TOO_SMALL` · `ERR_LRS_OVER_LIMIT` · `ERR_LRS_REFUND_NEEDED` | `422`: the breakup cannot be accepted — see [Accepting the breakup](#accepting-the-breakup). |
+| `ERR_LRS_NO_BREAKUP` | `accept_breakup: true` was sent, but the payment has no breakup yet. Accept once it arrives. |
+| `ERR_LRS_TOPUP_IN_FILE` · `ERR_LRS_TOPUP_OTHER_FY` | A `top_up` link was refused: the group is already in a settlement file, or the credit is in another financial year. The credit is to be refunded — see [Top-ups and the breakup](#top-ups-and-the-breakup). |
 | `ERR_LRS_MERCHANT_021` | The bank credit amount for this payment is not recorded. Retrying does not help; contact EximPe. |
-| `ERR_LRS_MERCHANT_052` | The principal is above ₹25,00,000, the limit for one remittance. |
 | `ERR_LRS_MERCHANT_047` | The payment is a linked top-up; send details on the payment it tops up. |
 | `ERR_LRS_MERCHANT_046` | Another call changed this payment's top-ups at the same time; send the call again. |
 | `ERR_IMPORT_VERIFICATION_001` | The `invoice_number` is already used on another of your orders. Send a different one. |
@@ -528,8 +619,6 @@ Value rules run on the send that carries the value, and name the same codes:
 
 | Message | Cause |
 |---|---|
-| `Not an amount; send a number like "500000.00".` | `amount_to_be_settled` is not a number. |
-| `Amount must be greater than zero.` | `amount_to_be_settled` is zero or less. |
 | `Enter a valid PAN in the format ABCDE1234F.` | `remitter_pan` is not a PAN. |
 | `Enter a valid Indian PIN code.` | `buyer_postal_code` is not an Indian PIN code. |
 | `Enter a valid email address.` | `buyer_email` is not an email address. |

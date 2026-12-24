@@ -31,7 +31,7 @@ Every payment is made against an order, however it was collected: Hosted Checkou
 
 ## A worked example
 
-Your answers go in `fields`, keyed by code; files you have already uploaded go in `documents` as `{ "code": …, "ref": … }`. A document entry can carry `waiver_reason` (up to 500 characters) instead of `ref`, never both. LRS payments also send `persons` and `top_up`; see [LRS Submit Verification Details](/api-reference/v3/lrs/submit-verification-details).
+Your answers go in `fields`, keyed by code; files you have already uploaded go in `documents` as `{ "code": …, "ref": … }`. A document entry can carry `waiver_reason` (up to 500 characters) instead of `ref`, never both. LRS payments also send `persons`, `top_up` and `accept_breakup`; see [LRS Submit Verification Details](/api-reference/v3/lrs/submit-verification-details).
 
 ```json
 {
@@ -142,6 +142,15 @@ Send three fields today and two tomorrow and you have sent five. Nothing you sen
   `in_review` and `action_required` appear when the set is handed to a verification step: LRS, B2B services and B2B goods payments, and payments collected through a partner rail. `in_review` means the set was complete and filed; `action_required` means it was complete and the payment was not passed. A set with no review step stops at `complete`. When the set was complete but not filed, the response also carries a `refusal` object; this applies to every flow, not only LRS.
 </Note>
 
+### LRS payments and the breakup
+
+An LRS payment's [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup) is accepted on this call: send `accept_breakup: true` beside `fields`. Every LRS response carries two more keys:
+
+| Key | |
+|---|---|
+| `breakup` | The payment's breakup — the one that was accepted, when this call accepted it. `null` when the payment has none. |
+| `warnings` | A list of `{code, field, message}`, `[]` when there is nothing to warn about. A warning never stops the call. Branch on `code`, not `message`. |
+
 ## Goods payments
 
 A B2B goods payment (`S0101` or `S0102`) is filed through this endpoint like the others. For what each code needs, and the documents owed after settlement, see [B2B Goods Verification](/integration-guide/v3/web-integration/b2b-goods-verification). When every item is satisfied the set is filed on that call, the response answers `in_review`, and the payment moves to `UNDER_REVIEW`. `declaration` has to be `true`, and the IEC has to have passed its check.
@@ -183,8 +192,11 @@ Some refusals carry a code of their own:
 | `400` | `ERR_IMPORT_VERIFICATION_003` | `business_model` and `purpose_code` do not belong together, e.g. a business buyer filing a travel code. `details.purpose_code` names the pair. |
 | `400` | `ERR_B2B_GOODS_IEC_001` | All 5 IEC checks for the order have been used. |
 | `400` | `ERR_LRS_MERCHANT_047` | The payment is a top-up; send details on the payment it tops up. |
-| `400` | `ERR_LRS_MERCHANT_022` | `amount_to_be_settled` was sent, but EximPe works it out for your account; leave it out. |
 | `400` | `40355` | The details could not be processed. `details` says why. |
+| `400` | `ERR_LRS_NO_BREAKUP` | `accept_breakup: true` was sent, but the payment has no breakup yet. Accept once it arrives. |
+| `422` | `ERR_LRS_CREDIT_TOO_SMALL` | `accept_breakup: true` was sent, but the breakup settles ₹0.00 (`blocked_reason` `credit_too_small`). Nothing is filed. |
+| `422` | `ERR_LRS_OVER_LIMIT` | `accept_breakup: true` was sent, but the breakup settles more than ₹25,00,000 (`blocked_reason` `over_lrs_limit`). Nothing is filed. |
+| `422` | `ERR_LRS_REFUND_NEEDED` | `accept_breakup: true` was sent on a credit that could not be linked as a top-up and is to be refunded in full. Nothing is filed. |
 | `429` | `ERR_RATE_LIMIT_EXCEEDED` | Too many requests. Retry after the `Retry-After` header when it is present; otherwise back off and retry. |
 | `502` | `ERR_GATEWAY_UNAVAILABLE`, `ERR_PAYMENT_003` | The payment network could not be reached. Retry the same call. |
 | `503` | `ERR_B2B_GOODS_IEC_002` | The IEC check could not run. Retry the same call. |

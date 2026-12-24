@@ -94,11 +94,51 @@ EximPe sets your account's `S0306` type. An `S0306` quote is refused until it is
   We refuse a remittance above **₹25,00,000**. We do track each buyer's LRS usage for the tax threshold.
 </Note>
 
+## The breakup: what settles
+
+You do not declare how much to settle. Once a payment has a verified PAN, EximPe works out its **breakup** from what was received and sends it to you on [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup). It is also on [Get Payment](/api-reference/v3/payment/get).
+
+- **Our fee is charged on the whole credit**, TCS included, with 18% GST on it.
+- **The TCS comes out of the credit.** The amount to be settled (`settle_amount_inr`) is the largest amount the credit covers once the fee, the GST and the TCS are taken out. Any paisa left over stays with you.
+- **Expected to settle** (`expected_settle_inr`) is what the first payment alone would settle with no TCS: the payment less its own fee and GST.
+
+For example, a ₹1,20,000.00 credit for other travel, at a 2.30% method rate, from a buyer already past ₹10,00,000 this financial year:
+
+| | |
+| :--- | :--- |
+| Total received | ₹1,20,000.00 |
+| Fee | ₹2,760.00 |
+| GST on the fee | ₹496.80 |
+| TCS, 20% | ₹19,457.20 |
+| **To be settled** | **₹97,286.00** |
+| Expected to settle | ₹1,16,743.20 |
+| **Send more** | **₹24,000.00** |
+
+[Quote LRS Amount](/api-reference/v3/lrs/quote) prices the same way, so a buyer who pays the quoted total gets a breakup that settles the amount you quoted.
+
+### Send more
+
+When TCS applies, the breakup settles less than the payment would without it. **Send more** (`topup_needed_inr`) is the smallest top-up, at the first payment's method rate, that brings the amount to be settled up to expected to settle. It is `0.00` when the payment is there already.
+
+Sending more is optional. Either:
+
+- **Top up.** The buyer pays the send-more amount as a further payment, and you link it to this one with [`top_up`](/api-reference/v3/lrs/submit-verification-details#top-ups-and-the-breakup). A new breakup comes back in the response and on the webhook. A top-up must be from the same buyer PAN, for the same purpose code and in the same financial year, and can be linked until the payment is in a settlement file. A credit that arrives after that, or in another financial year, cannot be linked and is refunded in full.
+- **Accept as it is.** The payment settles the lower amount shown.
+
+### Accept
+
+Every payment with a breakup waits in Action Required, with the checklist item `accept_breakup`, until you accept. Send `accept_breakup: true` on [Submit Verification Details](/api-reference/v3/lrs/submit-verification-details#accepting-the-breakup), on its own or with the rest of the details.
+
+- Accept always applies to the **latest** breakup, worked out again on the call. The response returns the breakup that was accepted.
+- A call that links a top-up never accepts. Accept the new breakup on a later call.
+- A new breakup replaces the one you accepted, and you accept again, when a top-up is linked or the PAN changes before the payment is in a settlement file, or when the bank finds TCS applies at settlement.
+- A breakup that settles nothing, or settles more than ₹25,00,000, cannot be accepted. The payment is refunded.
+
 ## What a payment needs, by purpose code
 
 Everything else on this page — who may pay, the limit, the declaration, the tax — is the same for every LRS payment. This is the only part that varies, and it varies by **purpose code**.
 
-**Common to every LRS payment.** The buyer's name, PIN code and contact (street address, city and state are optional); the invoice number and date; the remitter's PAN and date of birth; `buyer_declaration`; and `amount_to_be_settled`, what is to be settled (not asked for when EximPe derives it from the credit for your account). Every LRS purpose code asks for these. [Get Verification Requirements](/api-reference/v3/lrs/verification-requirements) is the authoritative list for any given payment.
+**Common to every LRS payment.** The buyer's name, PIN code and contact (street address, city and state are optional); the invoice number and date; the remitter's PAN and date of birth; `buyer_declaration`; and accepting the [breakup](#the-breakup-what-settles) (`accept_breakup`). Every LRS purpose code asks for these. [Get Verification Requirements](/api-reference/v3/lrs/verification-requirements) is the authoritative list for any given payment.
 
 The remitter's *name* is not among them: [Verify PAN](/api-reference/v3/lrs/verify-pan) records it, and that call is a prerequisite of quoting or submitting. Nor is the TCS — we quote it, [Quote LRS Amount](/api-reference/v3/lrs/quote) tells you what to collect, and the credit is checked against our own figure.
 

@@ -85,27 +85,25 @@ These are not the same number, and mixing them up is the most common way a payme
 | Term | What it is | In the API |
 | :--- | :--- | :--- |
 | **Amount to be collected** | What you ask the buyer to transfer. The amount to be settled, plus our fee, the GST on that fee, and any tax. | `total_payable_inr` on the quote |
-| **Amount to be settled** | What reaches you abroad. This is the figure the buyer's payment is actually *for*. | `amount_to_be_settled` on submit |
+| **Amount to be settled** | What reaches you abroad. This is the figure the buyer's payment is actually *for*. | `settle_amount_inr` in the payment's [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup) |
 
-Ask for the amount to be collected. Declare the amount to be settled. Collect the smaller of the two and the payment sits short until the buyer tops up.
+Ask for the amount to be collected. EximPe works out the amount to be settled from what arrives and sends it as the payment's breakup, which you accept. Collect less and the breakup settles less, and shows how much more the buyer should send.
 
 <Note>
-  **Which flow this applies to.** Declaring an `amount_to_be_settled` and quoting the tax on it belongs to the LRS flow. A B2B services payment declares `invoice_amount` to cross-check against the credit, but no `amount_to_be_settled`: what settles is the credited amount minus the MDR and the GST on the MDR, read from the payment.
+  **Which flow this applies to.** Quoting the tax and accepting a breakup belongs to the LRS flow. A B2B services payment declares `invoice_amount` to cross-check against the credit, and has no breakup: what settles is the credited amount minus the MDR and the GST on the MDR, read from the payment.
 </Note>
 
 ## What it costs you
 
-On an LRS payment nothing comes out of the amount to be settled. The buyer pays the amount to be collected: the amount to be settled, plus these charges on top.
+On an LRS payment the buyer pays the amount to be collected. These charges come out of what was received, and what is left is the amount to be settled. A buyer who pays the quoted total leaves exactly the amount you quoted to settle.
 
 | Charge | What it is |
 | :--- | :--- |
-| **MDR** | Our processing fee. Your rate is agreed with your account manager. |
+| **MDR** | Our processing fee, charged on the whole amount received, TCS included. Your rate is agreed with your account manager. |
 | **GST on the MDR** | Indian tax on that fee. |
 | **TCS** | Tax collected at source on the buyer's remittance, where it applies. |
 
-The quote does not break out the MDR and the GST on the MDR. If you need them itemised, ask your account manager.
-
-If your account settles an amount derived from the credit, it runs the other way: the buyer's payment is fixed, and the MDR, the GST on the MDR and the TCS come out of it. What is left is the amount to be settled. There is nothing to quote, you don't send `amount_to_be_settled`, and a shortfall can't be topped up. Your account manager can tell you which way your account works.
+The quote does not break out the MDR and the GST on the MDR. The payment's breakup does.
 
 On every other payment, including B2B services and B2B goods, the MDR and the GST on the MDR are deducted from the amount we settle to you.
 
@@ -126,9 +124,7 @@ Settlement is reported separately, by the settlement APIs and `PAYMENT_SETTLED`.
 
 ## When things go wrong
 
-**The buyer paid too little.** The payment waits, and the `outstanding` entry on the event names the shortfall. Either have the buyer pay the difference and link that payment as a top-up with `top_up`, or declare a smaller `amount_to_be_settled` for what actually arrived and submit again.
-
-If your account settles an amount derived from the credit, neither option applies: the buyer has to send a larger payment.
+**The buyer paid too little.** The breakup shows how much more to send (`topup_needed_inr`). Either have the buyer pay it and link that payment as a top-up with `top_up`, then accept the new breakup, or accept the breakup as it is and settle the lower amount.
 
 **A document was rejected.** We tell you exactly what is wrong. Fix only that item and send it again.
 
