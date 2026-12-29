@@ -241,7 +241,7 @@ The three travel codes carry identical checklists. A travel checklist owes no do
 
 The fourth tab is the same payment as the first, later in its life. The buyer, invoice, remitter and `persons` fields dropped off because sending them satisfied them, and a `PAYING_FOR_SOMEONE_ELSE` item appeared, because listing a person other than the remitter in `persons` makes `relationship_declaration` owed.
 
-Every tab asks for `accept_breakup`: EximPe works out the amount to settle from what was received, and you accept it. The last tab also shows the `breakup` object, which the first four leave out for brevity; see [The breakup](#the-breakup).
+Every tab asks for `accept_breakup`. Only the last tab shows the `breakup` object, for brevity; see [The breakup](#the-breakup).
 
 ---
 
@@ -375,9 +375,9 @@ This event lists only what is outstanding. Optional items, conditional items who
 
 ## The breakup
 
-An LRS payment's breakup says where the money received goes. EximPe works it out from the credit as soon as the payment has a verified PAN: our fee and the GST on it, the TCS, and the amount to be settled. You do not declare the amount to settle; you accept the breakup.
+An LRS payment's breakup says where the money received goes: our fee and the GST on it, the TCS, and the amount to be settled. It is ready once the payment has a verified PAN. You do not declare the amount to settle; you accept the breakup.
 
-Our fee is charged on the whole credit, TCS included. The amount to be settled is the largest amount, to the paisa, that the credit covers once the fee, the GST and the TCS are taken out. Any paisa left over is `rounding_inr`, and stays with you.
+Our fee is charged on the whole credit, TCS included. Any paisa left over after the fee, GST and TCS is `rounding_inr`, and stays with you.
 
 Every amount is a decimal string with two places, e.g. `"120000.00"`. Parse them as decimals, never as floats.
 
@@ -413,20 +413,18 @@ The example in the last tab above is a ₹1,20,000.00 credit for other travel (`
 
 The buyer does not have to send more. Accept with `accept_breakup: true` on [Submit Verification Details](/api-reference/v3/lrs/submit-verification-details#accepting-the-breakup) and the payment settles the `settle_amount_inr` shown, or link a top-up first with [`top_up`](/api-reference/v3/lrs/submit-verification-details#linking-a-top-up) and accept the new breakup.
 
-The breakup never shows the buyer's LRS usage, and it is the same object on [Get Payment](/api-reference/v3/payment/get).
+The same object is on [Get Payment](/api-reference/v3/payment/get).
 
 ### When a new breakup is sent
 
-Until you accept, the breakup is priced live. A new one replaces it, and this event is sent again with it, when:
+A new breakup replaces the current one, and this event is sent again with it, when:
 
 - a top-up is linked to the payment;
 - the remitter's PAN changes;
-- another payment on the same PAN is accepted first, which changes the buyer's LRS usage;
-- the bank finds that TCS applies when it settles a payment filed with no TCS. The payment comes back to Action Required with a new breakup, usually with a send more.
+- before you accept, another payment on the same PAN is accepted first, which changes the buyer's LRS usage;
+- TCS turns out to apply when a payment filed with no TCS is settled.
 
-Linking a top-up, or a PAN change, after you accept but before the payment is in a settlement file undoes the accept. The payment returns to Action Required with a new breakup, and you accept again.
-
-When nothing that the breakup depends on changes, no new event is sent for it.
+A top-up link or PAN change before the payment is in a settlement file, or TCS found at settlement, undoes an accept: the payment returns to Action Required and you accept the new breakup.
 
 ## After a submit that did not pass
 

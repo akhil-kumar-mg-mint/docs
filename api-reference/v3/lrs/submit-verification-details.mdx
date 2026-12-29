@@ -306,15 +306,15 @@ Accept with the top-level key `accept_breakup`, beside `fields` — not as a key
 |---|---|
 | `accept_breakup` | Optional boolean. `true` accepts the payment's latest breakup. Leave it out, or send `false`, to send details without accepting. |
 
-- **It accepts the latest breakup.** The breakup is worked out again on the call, with the TCS rate and financial year of that day, and those are the figures filed. The response's `breakup` is the one accepted, with `accepted: true`. Read the figures from it rather than from an earlier event.
-- **It can ride with anything else.** Fields, documents and `persons` in the same call are saved first, then the breakup is accepted. It works with `finalize` `true` or `false`.
-- **The accept counts at once.** `settle_amount_inr` is counted against the buyer's LRS usage on the call, even while documents are still owed. The payment moves to review once every other item is in.
-- **Send more is up to you.** Accepting a breakup with `topup_needed_inr` above `"0.00"` settles the lower `settle_amount_inr` it shows. To settle more, link a top-up first and accept the new breakup.
-- **A call that links a top-up never accepts.** If the call carries `top_up`, the top-up is linked, nothing is accepted even with `accept_breakup: true`, and the response carries the new breakup. Accept it on a later call.
-- **Accepting again is safe.** It answers `200` with the accepted breakup and changes nothing.
-- **Some changes undo an accept.** Linking a top-up or changing the remitter's PAN before the payment is in a settlement file returns it to Action Required with a new breakup, and you accept again. If the bank finds TCS applies when it settles, the payment also comes back with a new breakup. Each of these sends [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#when-a-new-breakup-is-sent).
+- **It accepts the latest breakup**, worked out again on the call with that day's TCS rate and financial year. The response's `breakup` is the one accepted (`accepted: true`); read the figures from it.
+- **It can ride with anything else.** Fields, documents and `persons` in the same call are saved first. It works with `finalize` `true` or `false`.
+- **It counts at once.** `settle_amount_inr` counts against the buyer's LRS usage on the call, even while documents are still owed.
+- **Send more is up to you.** Accepting a breakup with `topup_needed_inr` above `"0.00"` settles the lower `settle_amount_inr`. To settle more, link a top-up first and accept the new breakup.
+- **A call that carries `top_up` never accepts**, even with `accept_breakup: true`. Accept the new breakup on a later call.
+- **Accepting again is safe.** It answers `200` and changes nothing.
+- **You may have to accept again.** See [When a new breakup is sent](/api-reference/v3/webhooks/lrs-verification-needed#when-a-new-breakup-is-sent).
 
-Anyone who may send verification details for the payment may accept it. There is no reminder, expiry or automatic accept.
+There is no expiry or automatic accept.
 
 A breakup that cannot be accepted answers `422`, and nothing is filed:
 
@@ -356,7 +356,7 @@ When the buyer was short, they can pay the rest as further payments. Link those 
 - **The link is declared by the short payment.** A top-up never declares it on its own call.
 - **It is read on any call that carries it**, `finalize: false` included. Each link sends a new breakup, in the response and on [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#when-a-new-breakup-is-sent).
 - **All or nothing.** If any one id is refused, the whole call is refused and nothing changes.
-- **The group clears when you accept its breakup.** A top-up above what is needed is not refunded: it raises `settle_amount_inr`.
+- **The group clears when you accept its breakup.** A top-up above what is needed raises `settle_amount_inr`; it is not refunded.
 
 A link is refused, with a named error, when:
 
@@ -392,9 +392,9 @@ A top-up whose order carries a purpose code must carry the short payment's purpo
 
 A payment is short when its [breakup](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup)'s `topup_needed_inr` is above `"0.00"`.
 
-- **The payment may be in Action Required, or under review and not yet in a settlement file.** Linking to an accepted payment undoes the accept: it returns to Action Required and you accept the new breakup.
+- **You can link until the payment is in a settlement file.** Linking to an accepted payment returns it to Action Required with a new breakup to accept.
 - **The same financial year.** A top-up must be in the same financial year as the payment it tops up.
-- **A credit that can no longer be linked is refunded.** Once the group is in a settlement file (`ERR_LRS_TOPUP_IN_FILE`), or for a credit in another financial year (`ERR_LRS_TOPUP_OTHER_FY`), the link is refused and the credit is to be refunded in full. It gets no breakup, and accepting it answers `422` `ERR_LRS_REFUND_NEEDED`.
+- **Otherwise the credit is refunded.** A link refused with `ERR_LRS_TOPUP_IN_FILE` or `ERR_LRS_TOPUP_OTHER_FY` leaves the credit to be refunded in full. It gets no breakup, and accepting it answers `422` `ERR_LRS_REFUND_NEEDED`.
 
 ### Refunding payments in a top-up group
 
@@ -557,7 +557,7 @@ The verdict arrives as [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lr
 
 `finalize` defaults to `true` and applies only to a **complete** set. It never forces an incomplete one through. Pass `finalize: false` only to save without filing.
 
-When a complete set is filed it goes through verification — PAN verification and the sender-to-account-holder match. The LRS counter was already posted when the breakup was accepted. `in_review` means all of that passed.
+When a complete set is filed it goes through verification — PAN verification and the sender-to-account-holder match. The payment already counted against the buyer's LRS usage when you accepted the breakup. `in_review` means all of that passed.
 
 **A complete LRS set is always filed.** Sending the last outstanding item triggers verification on that same call, so the response answers `in_review` or `action_required` rather than `complete`. You only see `complete` here if you held the filing back with `finalize: false`.
 
