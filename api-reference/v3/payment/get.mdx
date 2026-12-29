@@ -43,6 +43,27 @@ Any field inside `mop_detail` can be `null` when the payment provider did not re
 - For a UPI payment, `upi_instrument` is what funded it, lowercase: `upi` (bank account), `upi_cc` (credit card on UPI), `upi_cl` (credit line on UPI), `upi_ppi` (wallet), `upi_si` (UPI standing instruction) or `upi_si_ppi` (standing instruction from a wallet). `null` means the provider did not report the instrument. It does not mean plain UPI. This value may be available based on the processor.
 - `upi_app` is the UPI app the payer used, e.g. `PhonePe`, worked out from the handle of their VPA. It is `null` when the handle is not one we recognise.
 - `created_at`, `payment_completed_at`, `order.created_at`, and the timestamps under `settlement` and `refund`, are UTC, e.g. `2026-10-15T06:44:13.414209Z`.
+- `breakup` is always present. On an LRS payment it says where the money received goes: our fee, the GST on it, the TCS, the amount to be settled, and how much more the buyer should send. It is `null` when the payment has none: a payment that is not LRS, or a bank transfer whose PAN is not verified yet. Its amounts are decimal strings with two places. It is the same object the [`LRS_VERIFICATION_NEEDED`](/api-reference/v3/webhooks/lrs-verification-needed#the-breakup) webhook carries, and that page describes every key.
+
+```json
+"breakup": {
+  "total_received_inr": "120000.00",
+  "mdr_inr": "2760.00",
+  "gst_inr": "496.80",
+  "tcs_inr": "19457.20",
+  "settle_amount_inr": "97286.00",
+  "expected_settle_inr": "116743.20",
+  "topup_needed_inr": "24000.00",
+  "mdr_rate_percent": "2.30",
+  "tcs_rate_percent": "20.00",
+  "rounding_inr": "0.00",
+  "blocked_reason": null,
+  "tcs_category": "S0306_OTHER_TRAVEL",
+  "accepted": false
+}
+```
+
+Once you accept it, `accepted` is `true` and the figures are the ones that were filed.
 
 ## Errors
 

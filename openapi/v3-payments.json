@@ -467,7 +467,8 @@
                         "payment_completed_at": "2026-10-15T06:45:02.000000Z",
                         "status": "captured",
                         "status_message": null,
-                        "created_at": "2026-10-15T06:44:13.414209Z"
+                        "created_at": "2026-10-15T06:44:13.414209Z",
+                        "breakup": null
                       }
                     }
                   },
@@ -523,7 +524,79 @@
                         "payment_completed_at": "2026-10-15T06:45:02.000000Z",
                         "status": "captured",
                         "status_message": null,
-                        "created_at": "2026-10-15T06:44:13.414209Z"
+                        "created_at": "2026-10-15T06:44:13.414209Z",
+                        "breakup": null
+                      }
+                    }
+                  },
+                  "LRS, breakup waiting for accept": {
+                    "summary": "LRS, breakup waiting for accept",
+                    "value": {
+                      "success": true,
+                      "message": "Domestic payment request details retrieved successfully",
+                      "data": {
+                        "payment_id": "PR5208816407",
+                        "order": {
+                          "order_id": "OD7719350286",
+                          "reference_id": "ORD-2026-000187",
+                          "amount": "120000.00",
+                          "currency": "INR",
+                          "opted_mop_type": "credit_card",
+                          "buyer": {
+                            "name": "Rahul Sharma",
+                            "email": "rahul.sharma@example.com",
+                            "phone": "+919876543210",
+                            "address": {
+                              "line_1": "12 MG Road",
+                              "line_2": "Indiranagar",
+                              "city": "Bengaluru",
+                              "state": "Karnataka",
+                              "postal_code": "560038"
+                            },
+                            "pan_number": "ABCPK1234F",
+                            "dob": null
+                          },
+                          "product": {
+                            "name": "Europe tour",
+                            "description": "Travel booking",
+                            "hs_code": null,
+                            "hs_code_description": null,
+                            "type_of_goods": "service"
+                          },
+                          "status": "payment_successful",
+                          "status_message": "Payment captured successfully",
+                          "created_at": "2026-10-15T06:44:13.101924Z"
+                        },
+                        "settlement": null,
+                        "refund": [],
+                        "collection_mode": "s2s",
+                        "mop_type": "credit_card",
+                        "bank_ref_num": "1463805794228025856",
+                        "mop_detail": {
+                          "card_last_4_digits": "1091",
+                          "card_holder_name": null,
+                          "card_issuer_country": "IN",
+                          "card_issuer_bank": null
+                        },
+                        "payment_completed_at": "2026-10-15T06:45:02.000000Z",
+                        "status": "captured",
+                        "status_message": null,
+                        "created_at": "2026-10-15T06:44:13.414209Z",
+                        "breakup": {
+                          "total_received_inr": "120000.00",
+                          "mdr_inr": "2760.00",
+                          "gst_inr": "496.80",
+                          "tcs_inr": "19457.20",
+                          "settle_amount_inr": "97286.00",
+                          "expected_settle_inr": "116743.20",
+                          "topup_needed_inr": "24000.00",
+                          "mdr_rate_percent": "2.30",
+                          "tcs_rate_percent": "20.00",
+                          "rounding_inr": "0.00",
+                          "blocked_reason": null,
+                          "tcs_category": "S0306_OTHER_TRAVEL",
+                          "accepted": false
+                        }
                       }
                     }
                   }
@@ -1053,6 +1126,105 @@
           }
         }
       },
+      "v3_LrsBreakup": {
+        "type": "object",
+        "nullable": true,
+        "description": "Where the money received on an LRS payment goes: our fee, the GST on it, the TCS, the amount to be settled, and how much more the buyer should send. Always present; `null` when the payment has none (not LRS, or a bank transfer whose PAN is not verified yet). Amounts are decimal strings with two places. `settle_amount_inr` + `tcs_inr` + `mdr_inr` + `gst_inr` + `rounding_inr` equals `total_received_inr`. See the `LRS_VERIFICATION_NEEDED` webhook for how it is worked out.",
+        "required": [
+          "total_received_inr",
+          "mdr_inr",
+          "gst_inr",
+          "tcs_inr",
+          "settle_amount_inr",
+          "expected_settle_inr",
+          "topup_needed_inr",
+          "mdr_rate_percent",
+          "tcs_rate_percent",
+          "rounding_inr",
+          "blocked_reason",
+          "tcs_category",
+          "accepted"
+        ],
+        "properties": {
+          "total_received_inr": {
+            "type": "string",
+            "description": "What was received: this payment plus every top-up linked to it.",
+            "example": "120000.00"
+          },
+          "mdr_inr": {
+            "type": "string",
+            "description": "Our fee, on each credit at that credit's method rate, added up. Charged on the whole credit, TCS included.",
+            "example": "2760.00"
+          },
+          "gst_inr": {
+            "type": "string",
+            "description": "GST on the fee, 18%.",
+            "example": "496.80"
+          },
+          "tcs_inr": {
+            "type": "string",
+            "description": "The TCS on this remittance.",
+            "example": "19457.20"
+          },
+          "settle_amount_inr": {
+            "type": "string",
+            "description": "The amount to be settled, if accepted now.",
+            "example": "97286.00"
+          },
+          "expected_settle_inr": {
+            "type": "string",
+            "description": "What this payment alone would settle with no TCS: the first payment less its own fee and GST. Top-ups never change it.",
+            "example": "116743.20"
+          },
+          "topup_needed_inr": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send more: the smallest top-up, at the first payment's method rate, that brings `settle_amount_inr` up to `expected_settle_inr`. `\"0.00\"` when it is there already. `null` when `blocked_reason` is `credit_too_small`.",
+            "example": "24000.00"
+          },
+          "mdr_rate_percent": {
+            "type": "string",
+            "description": "The method rate, e.g. `\"2.30\"`. `\"\"` when the credits were paid at different rates.",
+            "example": "2.30"
+          },
+          "tcs_rate_percent": {
+            "type": "string",
+            "description": "The TCS rate applied, e.g. `\"20.00\"`.",
+            "example": "20.00"
+          },
+          "rounding_inr": {
+            "type": "string",
+            "description": "The paisa left over once the rest is worked out. It stays with you.",
+            "example": "0.00"
+          },
+          "blocked_reason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "credit_too_small",
+              "over_lrs_limit",
+              null
+            ],
+            "description": "`null`, or why the breakup cannot be accepted: `credit_too_small` (the fee is more than what was received) or `over_lrs_limit` (`settle_amount_inr` is above ₹25,00,000, the limit for one remittance).",
+            "example": null
+          },
+          "tcs_category": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "S0306_TOUR_PACKAGE",
+              "S0306_OTHER_TRAVEL"
+            ],
+            "description": "How TCS is charged on this payment.",
+            "example": "S0306_OTHER_TRAVEL"
+          },
+          "accepted": {
+            "type": "boolean",
+            "description": "`true` once this breakup is accepted. The figures are then the ones that were filed.",
+            "example": false
+          }
+        }
+      },
       "v3_Payment": {
         "type": "object",
         "properties": {
@@ -1197,6 +1369,9 @@
             "type": "string",
             "format": "date-time",
             "description": "When the payment was created, UTC, e.g. `2026-10-15T06:44:13.414209Z`."
+          },
+          "breakup": {
+            "$ref": "#/components/schemas/v3_LrsBreakup"
           }
         }
       },

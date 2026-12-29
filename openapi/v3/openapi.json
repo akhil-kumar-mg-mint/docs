@@ -3138,7 +3138,7 @@
     "/pg/lrs/quote/": {
       "post": {
         "summary": "Quote TCS and all-in total for a remittance",
-        "description": "Given a verified PAN, a proposed remittance amount (INR) and the LRS purpose code, returns the TCS due and the all-in total the buyer pays. TCS depends on the purpose code. For `S0303`, `S0304`, `S0305` and `S1107` it is nil up to ₹10,00,000 of cumulative LRS this financial year and 2% on the slice above it. `S0306` is priced by your account's travel type: a tour package is taxed 2% of the whole amount from the first rupee; other travel is nil up to ₹10,00,000 and 20% on the slice above it. The ₹10,00,000 threshold is measured on the remittance amount against EximPe's own LRS counter — there is no buyer self-declaration. The tax itself is charged on `amount` — EximPe's fee and the GST on it are billed on top and do not reduce the taxable base — and the all-in total is `amount` + fee + GST + TCS. This quotes against the LRS usage visible to us and reserves nothing. Requires a verified PAN.\n\n**PSP callers must send `X-Merchant-ID`** naming the settling sub-merchant — LRS is always scoped to the settling entity, never the PSP.",
+        "description": "Given a verified PAN, a proposed remittance amount (INR) and the LRS purpose code, returns the TCS due and the all-in total the buyer pays. TCS depends on the purpose code. For `S0303`, `S0304`, `S0305` and `S1107` it is nil up to ₹10,00,000 of cumulative LRS this financial year and 2% on the slice above it. `S0306` is priced by your account's travel type: a tour package is taxed 2% of the whole amount from the first rupee; other travel is nil up to ₹10,00,000 and 20% on the slice above it. The ₹10,00,000 threshold is measured on the remittance amount against EximPe's own LRS counter — there is no buyer self-declaration. The tax itself is charged on `amount` — EximPe's fee and the GST on it are billed on top and do not reduce the taxable base — and the all-in total is `amount` + fee + GST + TCS. The fee is charged on the whole all-in total, TCS included, so a payment of `total_payable_inr` gets a breakup whose `settle_amount_inr` is `amount`. This quotes against the LRS usage visible to us and reserves nothing. Requires a verified PAN.\n\n**PSP callers must send `X-Merchant-ID`** naming the settling sub-merchant — LRS is always scoped to the settling entity, never the PSP.",
         "tags": [
           "LRS"
         ],
@@ -3257,7 +3257,7 @@
                         },
                         "total_payable_inr": {
                           "type": "string",
-                          "description": "All-in total the buyer pays: remittance + EximPe's fee + GST on that fee + TCS. Collect exactly this — the fee and GST are not itemised in the response. `null` when `refusal_reason` is set.",
+                          "description": "All-in total the buyer pays: remittance + EximPe's fee + GST on that fee + TCS. The fee is charged on this whole total, TCS included. Collect exactly this — the fee and GST are not itemised in the response. `null` when `refusal_reason` is set.",
                           "example": "1211080.00",
                           "nullable": true
                         },
@@ -3660,8 +3660,8 @@
                             "provided": false
                           },
                           {
-                            "code": "amount_to_be_settled",
-                            "message": "Amount to be settled for this payment, in INR",
+                            "code": "accept_breakup",
+                            "message": "Accept the breakup",
                             "satisfied": false,
                             "provided": false
                           },
@@ -3797,7 +3797,7 @@
       },
       "post": {
         "summary": "Submit verification details",
-        "description": "Sends verification details for a payment, keyed by the same codes the verification webhook and `GET /pg/payments/{payment_id}/verification/` use. There is nothing to map: every one of those places names an item under `code`.\n\n**JSON only.** `fields` is an object; `documents` is a list of `{code, ref}` naming files uploaded earlier through Upload Document ([LRS](/api-reference/v3/lrs/upload-document) · [B2B services](/api-reference/v3/b2b/upload-document)). Files are never posted to this endpoint.\n\n**Partial sends are merged, never replaced.** Send what you have; nothing you sent earlier is wiped by a later call. Once you have filed, sending is closed.\n\n**An unclassified payment accepts only `business_model` and `purpose_code`**, and they must travel together. Nothing else can be validated until a checklist claims the payment.\n\n**Completion is automatic.** Once nothing is outstanding the set is run through any verification the payment needs — PAN verification, the sender-to-account-holder match, the TCS recomputation and the LRS counter posting. Pass `finalize: false` to save without filing.\n\n**The response carries `outstanding`** — the codes still owed after this write. You do not need a second call to learn what is left.\n\n**A refused filing carries `refusal`.** When a complete set is filed and verification refuses it, `status` is `action_required` and `data` carries a fourth key, `refusal`, naming the verdict (`reason`), what verification still wants (`missing`) and any shortfall in rupees (`outstanding_rupees`). It is absent on every other response, and it arises on any payment whose complete set went to a verification step and was not filed.\n\n**The settling merchant is derived from the payment**, not from the calling credential — the purpose-code allowlist and the settlement terms come from that account.",
+        "description": "Sends verification details for a payment, keyed by the same codes the verification webhook and `GET /pg/payments/{payment_id}/verification/` use. There is nothing to map: every one of those places names an item under `code`.\n\n**JSON only.** `fields` is an object; `documents` is a list of `{code, ref}` naming files uploaded earlier through Upload Document ([LRS](/api-reference/v3/lrs/upload-document) · [B2B services](/api-reference/v3/b2b/upload-document)). Files are never posted to this endpoint.\n\n**Partial sends are merged, never replaced.** Send what you have; nothing you sent earlier is wiped by a later call. Once you have filed, sending is closed.\n\n**An unclassified payment accepts only `business_model` and `purpose_code`**, and they must travel together. Nothing else can be validated until a checklist claims the payment.\n\n**Completion is automatic.** Once nothing is outstanding the set is run through any verification the payment needs — PAN verification and the sender-to-account-holder match. Pass `finalize: false` to save without filing.\n\n**The response carries `outstanding`** — the codes still owed after this write. You do not need a second call to learn what is left.\n\n**A refused filing carries `refusal`.** When a complete set is filed and verification refuses it, `status` is `action_required` and `data` carries a fourth key, `refusal`, naming the verdict (`reason`) and what verification still wants (`missing`). It is absent on every other response, and it arises on any payment whose complete set went to a verification step and was not filed.\n\n**The settling merchant is derived from the payment**, not from the calling credential — the purpose-code allowlist and the settlement terms come from that account.",
         "tags": [
           "LRS"
         ],
@@ -3832,7 +3832,7 @@
                 "properties": {
                   "fields": {
                     "type": "object",
-                    "description": "Answers keyed by checklist code, e.g. `{\"remitter_pan\": \"ABCPK1234F\", \"buyer_city\": \"Bengaluru\"}`. Values are strings, numbers or booleans. Dates are `YYYY-MM-DD`; the amount (`amount_to_be_settled`) is a decimal string in rupees. An unknown key is a 400 rather than a silent drop — a typo you never hear about would leave the payment waiting forever for a field you believe you sent. Omit a key rather than sending null or an empty string; a blank value is also a 400, except `buyer_address_line_1`, `buyer_city` and `buyer_state` on an LRS or B2C checklist, where they are optional and a blank is ignored.",
+                    "description": "Answers keyed by checklist code, e.g. `{\"remitter_pan\": \"ABCPK1234F\", \"buyer_city\": \"Bengaluru\"}`. Values are strings, numbers or booleans. Dates are `YYYY-MM-DD`. An unknown key is a 400 rather than a silent drop — a typo you never hear about would leave the payment waiting forever for a field you believe you sent. Omit a key rather than sending null or an empty string; a blank value is also a 400, except `buyer_address_line_1`, `buyer_city` and `buyer_state` on an LRS or B2C checklist, where they are optional and a blank is ignored.",
                     "additionalProperties": true,
                     "example": {
                       "buyer_name": "Acme Imports Pvt Ltd",
@@ -4011,8 +4011,7 @@
                           "description": "Why verification refused a set the checklist called complete. Present **only** when `status` is `action_required`, and on any payment whose complete set went to a verification step and was not filed — absent on every other response, so read it as an optional key rather than one that is sometimes null. Where `outstanding` says what the checklist still wants, this says what verification found. Verification only runs once the checklist is satisfied, so a refusal always arrives with `outstanding` empty. The same verdict also arrives as LRS_VERIFICATION_NEEDED.",
                           "required": [
                             "reason",
-                            "missing",
-                            "outstanding_rupees"
+                            "missing"
                           ],
                           "properties": {
                             "reason": {
@@ -4026,7 +4025,7 @@
                                 "SENDER_NAME_MISMATCH",
                                 null
                               ],
-                              "description": "The headline verdict, upper-case. `PURPOSE_CODE_NOT_ALLOWED` — the purpose code is not one the account this payment settles to is allow-listed for. `PURPOSE_CODE_NOT_IN_REGISTRY` — it is not an LRS purpose code at all. `PAN_NOT_VERIFIED` — the remitter's PAN is unverified and could not be verified now. `PAN_NAME_MISMATCH` and `SENDER_NAME_MISMATCH` — the buyer name on the order is not the name the PAN is registered to. Both mean the buyer name and the PAN name disagree; correct whichever is wrong and send again. `null` — no headline verdict; `missing` and `outstanding_rupees` are the whole story.",
+                              "description": "The headline verdict, upper-case. `PURPOSE_CODE_NOT_ALLOWED` — the purpose code is not one the account this payment settles to is allow-listed for. `PURPOSE_CODE_NOT_IN_REGISTRY` — it is not an LRS purpose code at all. `PAN_NOT_VERIFIED` — the remitter's PAN is unverified and could not be verified now. `PAN_NAME_MISMATCH` and `SENDER_NAME_MISMATCH` — the buyer name on the order is not the name the PAN is registered to. Both mean the buyer name and the PAN name disagree; correct whichever is wrong and send again. `null` — no headline verdict; `missing` is the whole story.",
                               "example": "PURPOSE_CODE_NOT_ALLOWED"
                             },
                             "missing": {
@@ -4034,15 +4033,10 @@
                               "items": {
                                 "type": "string"
                               },
-                              "description": "What verification still wants — these are not checklist codes. One of `purpose_code`, `remitter.pan`, `declarations`, `primary_person`, `tcs`, `outstanding` (a shortfall), `derived_amount_credit_too_small` (the credit is too small to settle), or `documents.<type>` for a document still wanted, e.g. `documents.passport`. The purpose-code and PAN verdicts are reached before anything else is checked, so they carry exactly one entry; `SENDER_NAME_MISMATCH` and a null reason can carry several.",
+                              "description": "What verification still wants — these are not checklist codes. One of `purpose_code`, `remitter.pan`, `declarations`, `primary_person`, or `documents.<type>` for a document still wanted, e.g. `documents.passport`. The purpose-code and PAN verdicts are reached before anything else is checked, so they carry exactly one entry; `SENDER_NAME_MISMATCH` and a null reason can carry several.",
                               "example": [
                                 "purpose_code"
                               ]
-                            },
-                            "outstanding_rupees": {
-                              "type": "string",
-                              "description": "The shortfall still owed on the payment — principal plus MDR, GST and TCS, less what was received — as a rupee string with 2 decimals, e.g. `737.50`. The fees come from the account the payment settles to, so a PSP's payments are quoted at the sub-merchant's rate. `0.00` when the refusal is not about money, which is every verdict except `SENDER_NAME_MISMATCH` and a null reason.",
-                              "example": "0.00"
                             }
                           }
                         }
@@ -4092,11 +4086,10 @@
                         "status": "action_required",
                         "outstanding": [],
                         "refusal": {
-                          "reason": null,
+                          "reason": "PAN_NOT_VERIFIED",
                           "missing": [
-                            "outstanding"
-                          ],
-                          "outstanding_rupees": "737.50"
+                            "remitter.pan"
+                          ]
                         }
                       }
                     }
