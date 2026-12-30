@@ -99,7 +99,7 @@ The following tables define the request parameters, including nested objects, ty
 
 ## Expiry
 
-- Send `expiry_date` in ISO 8601. An offset is honoured — `2026-12-31T23:59:59+05:30` reads back as `2026-12-31T18:29:59.000000Z` — and a value without one is read as UTC.
+- Send `expiry_date` in ISO 8601. An offset is honoured — `2027-08-31T23:59:59+05:30` reads back as `2027-08-31T18:29:59.000000Z` — and a value without one is read as UTC.
 - It must be in the future and no more than 365 days away. Otherwise the create is refused with `Expiry date cannot be older than the current UTC time.` or `Expiry date cannot be beyond 1 year from now.`
 - Omit it, or send `null`, and the link expires 365 days from today.
 - The create response does not echo the expiry. Read it back with [Retrieve Payment Link](/api-reference/v3/payment-link/retrieve).
@@ -176,7 +176,7 @@ Every refusal uses the standard envelope: `success` is `false`, and `error` carr
 {
   "amount": "1500.00",
   "reference_id": "ORD-2026-000123",
-  "expiry_date": "2026-12-31T18:29:59Z",
+  "expiry_date": "2027-08-31T18:29:59Z",
   "preferred_payment_method": "UPI",
   "buyer": {
     "name": "Rahul Sharma",
