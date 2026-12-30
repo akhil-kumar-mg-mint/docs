@@ -58,7 +58,9 @@ Check the format before you send it. EximPe lowercases the UPI ID, then accepts 
 ```
 
 <Note>
-  A UPI ID can pass this check and still not exist. EximPe does not look it up before sending the request. An unknown UPI ID shows up as a failed payment.
+  A UPI ID can pass this check and still not exist. Where the payment network allows it, EximPe checks the ID before creating the order and refuses an unknown one with `{"vpa": "Invalid VPA"}`. Where it does not, an unknown ID shows up as a failed payment.
+
+  In the sandbox, use an ID that ends in `@payu`, such as `john.doe@payu`. Some sandbox accounts refuse other IDs.
 </Note>
 
 ## Step 2: Send the collect request
@@ -80,7 +82,7 @@ curl -X POST 'https://api-pacb-uat.eximpe.com/pg/orders/' \
   "collection_mode": "s2s",
   "mop_type": "upi",
   "upi_flow_type": "collection",
-  "vpa": "john.doe@okaxis",
+  "vpa": "john.doe@payu",
   "buyer": {
     "name": "John Doe",
     "email": "john.doe@example.com",
@@ -145,7 +147,7 @@ Field errors come back as `400` with `ERR_ORDER_002`, keyed by field. No order i
 | `details` | Cause |
 | :--- | :--- |
 | `{"vpa": "VPA is required for collection flow"}` | `vpa` was left out |
-| `{"vpa": "Invalid VPA"}` | `vpa` does not match the format in [Step 1](#step-1-ask-for-the-buyers-upi-id) |
+| `{"vpa": "Invalid VPA"}` | `vpa` does not match the format in [Step 1](#step-1-ask-for-the-buyers-upi-id), or the payment network says the UPI ID does not exist |
 | `{"upi_flow_type": "UPI flow type must be one of: INTENT, COLLECTION"}` | Any value other than `intent` or `collection`, including `collect` |
 | `{"mop_type": "Invalid MOP type"}` | `mop_type` was left out or is not `upi` |
 | `{"upi_expiry_minutes": "Ensure this value is greater than or equal to 5."}` | `upi_expiry_minutes` is below 5; above 20 says `less than or equal to 20` |
