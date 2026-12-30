@@ -52,25 +52,21 @@ curl -X POST https://api-pacb.eximpe.com/pg/payment-links/ \
   -d '{
   "amount": "1500.00",
   "currency": "INR",
-  "reference_id": "LINK_12345",
-  "expiry_date": "2024-12-31T23:59:59Z",
+  "reference_id": "LINK-12345",
   "buyer": {
     "name": "Alice Smith",
     "email": "alice@example.com",
     "phone": "+919876543210",
     "address": {
-      "line_1": "456 Park Avenue",
-      "city": "New York",
-      "state": "NY",
-      "postal_code": "10022",
-      "country_code": "US"
+      "line_1": "14 Marine Drive",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "postal_code": "400001"
     }
   },
   "product": {
     "name": "Consulting Services",
     "description": "Professional consulting for Q4",
-    "hs_code": "998311",
-    "hs_code_description": "Management consulting services",
     "type_of_goods": "service"
   },
   "invoice": {
@@ -99,7 +95,7 @@ curl -X POST https://api-pacb.eximpe.com/pg/payment-links/ \
 `link_id` is the payment link's ID. It has the same value as `payment_id`, which is kept for compatibility.
 
 <Note>
-  **Expiry Date**: You can set an optional `expiry_date` for the link. If not provided, it defaults to 1 year.
+  **Expiry Date**: You can set an optional `expiry_date` for the link: an ISO 8601 date-time (`YYYY-MM-DDTHH:MM:SSZ`), in the future and at most 365 days away. If not provided, it defaults to 1 year.
 </Note>
 
 <Card title="📚 API Reference" href="/api-reference/v1/payment-link/create">
@@ -146,7 +142,7 @@ Listen for the `PAYMENT_SUCCESSFUL` webhook event to get real-time updates.
         "subscription_id": null,
         "virtual_account_id": null,
         "payment_completed_at": "2025-06-24T12:30:44.000000Z",
-        "merchant_reference_id": "LINK_12345"
+        "merchant_reference_id": "LINK-12345"
     }
 }
 ```
