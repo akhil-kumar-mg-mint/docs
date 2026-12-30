@@ -26,7 +26,7 @@ This endpoint allows you to upload a document (like an invoice or air waybill), 
 
 | Name | Type | Required | Description | Constraints |
 |---|---|---|---|---|
-| identifier | string | Yes | Identifier for the document | Free-form string for your reference (e.g., invoice or AWB number) |
+| identifier | string | Yes | Identifier for the document | When `document_type` is `invoice`: the invoice number, letters and numbers only (A–Z, a–z, 0–9), no spaces or symbols. When it is `awb`: the AWB number |
 | document_type | string | Yes | Type of document | Enum: `invoice`, `awb` |
 | file | binary | Yes | The file to upload | Max size 2MB; supported formats: `pdf`, `jpg`, `jpeg` |
 
