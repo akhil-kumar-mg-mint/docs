@@ -4,6 +4,10 @@ description: 'Upload an invoice or other document for an existing order.'
 openapi: 'POST /pg/orders/{order_id}/documents/'
 ---
 
+<Note>
+  When `document_type` is `invoice`, `identifier` is the invoice number. It can contain only letters and numbers (A–Z, a–z, 0–9), no spaces or symbols.
+</Note>
+
 ## Overview
 
 The Upload Invoice endpoint is used to attach required documents to an order after it has been created. This is crucial for compliance and record-keeping. The request must be sent as `multipart/form-data`.
