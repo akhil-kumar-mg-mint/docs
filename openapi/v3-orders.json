@@ -121,7 +121,7 @@
                     "collection_mode": "s2s",
                     "mop_type": "upi",
                     "upi_flow_type": "collection",
-                    "vpa": "john.doe@okaxis",
+                    "vpa": "anything@payu",
                     "buyer": {
                       "name": "John Doe",
                       "email": "john.doe@example.com",
@@ -344,7 +344,7 @@
                     }
                   },
                   "Invalid vpa": {
-                    "summary": "vpa is not a well-formed UPI ID",
+                    "summary": "vpa is malformed, or the UPI ID does not exist",
                     "value": {
                       "success": false,
                       "error": {
@@ -1070,9 +1070,9 @@
           },
           "vpa": {
             "type": "string",
-            "example": "john.doe@okaxis",
-            "pattern": "^[a-zA-Z0-9._]+@[a-zA-Z0-9.-]+$",
-            "description": "S2S UPI Collect only, where it is required: the customer's UPI ID, which receives the payment request. Lowercased before the pattern is checked. Ignored by the other flows."
+            "example": "anything@payu",
+            "pattern": "^[a-zA-Z0-9._\\-]{2,256}@[a-zA-Z]{2,64}$",
+            "description": "S2S UPI Collect only, where it is required: the customer's UPI ID, which receives the payment request. Trimmed and lowercased before the pattern is checked. Ignored by the other flows."
           },
           "upi_expiry_minutes": {
             "type": "integer",

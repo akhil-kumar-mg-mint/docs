@@ -251,6 +251,7 @@ To save a card while processing a payment, include the `save_card` parameter in 
   "collection_mode": "s2s",
   "mop_type": "debit_card",
   "card_details": {
+    "nickname": "VISA Debit",
     "number": "4895380110000003",
     "cardholder_name": "John Doe",
     "expiry_month": "05",
@@ -271,12 +272,13 @@ Use the dedicated [Save Card API](/api-reference/v1/card-tokens/save) to tokeniz
 ```json
 POST /pg/tokens/
 {
-  "number": "4895380110000003",
+  "card_number": "4242424242424242",
+  "nickname": "VISA Credit",
   "cardholder_name": "John Doe",
   "expiry_month": "05",
   "expiry_year": "2030",
-  "cvv": "123",
   "network": "visa",
+  "card_type": "credit_card",
   "identifier": "EX0001"
 }
 ```
@@ -285,56 +287,62 @@ This returns a secure token that can be used for future payments without storing
 
 ### Complete Tokenization Example
 
-```javascript
-// Step 1: Process payment with new card
-const paymentResponse = await fetch('/pg/orders/', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    'X-Client-ID': 'YOUR_CLIENT_ID',
-    'X-Client-Secret': 'YOUR_CLIENT_SECRET',
-    'X-Merchant-ID': 'YOUR_MERCHANT_ID'
-  },
-  body: JSON.stringify({
-    amount: "1000.00",
-    collection_mode: "s2s",
-    mop_type: "CREDIT_CARD",
-    card_details: {
-      number: "4895380110000003",
-      cardholder_name: "John Doe",
-      expiry_month: "05",
-      expiry_year: "2030",
-      cvv: "123",
-      network: "visa",
-      identifier: "EX0001"
-    },
-    // ... other required fields
-  })
-});
+Run this on your **backend**. The requests carry your Client Secret and the card number, so never send them from a browser or a mobile app. The card is saved with the payment ([Flow 1](#flow-1-automatic-save-during-payment)), so you never have to keep its number.
 
-// Step 2: After successful payment, save card for future use
-if (paymentResponse.data.status === 'SUCCESS') {
-  const tokenResponse = await fetch('/pg/tokens/', {
-    method: 'POST',
+```javascript
+const API = 'https://api-pacb-uat.eximpe.com';
+
+async function callApi(path, body) {
+  const response = await fetch(`${API}${path}`, {
+    method: body ? 'POST' : 'GET',
     headers: {
       'Content-Type': 'application/json',
+      'X-API-Version': '1.0.0',
       'X-Client-ID': 'YOUR_CLIENT_ID',
       'X-Client-Secret': 'YOUR_CLIENT_SECRET',
       'X-Merchant-ID': 'YOUR_MERCHANT_ID'
     },
-    body: JSON.stringify({
-      number: "4895380110000003",
+    body: body && JSON.stringify(body)
+  });
+  if (!response.ok) {
+    throw new Error(`${response.status}: ${await response.text()}`);
+  }
+  return (await response.json()).data;
+}
+
+// Step 1: Create the order, and save the card with it if the buyer agreed
+async function startPayment(buyerAgreedToSave) {
+  const payment = await callApi('/pg/orders/', {
+    amount: "1000.00",
+    collection_mode: "s2s",
+    mop_type: "CREDIT_CARD",
+    card_details: {
+      nickname: "VISA Credit",
+      number: "4242424242424242",
       cardholder_name: "John Doe",
       expiry_month: "05",
       expiry_year: "2030",
       cvv: "123",
       network: "visa",
-      identifier: "EX0001"
-    })
+      identifier: "EX0001",
+      save_card: buyerAgreedToSave
+    },
+    // ... other required fields
   });
-  
-  // Store the returned token for future payments
-  const cardToken = tokenResponse.data.card_token;
+
+  // The buyer has not paid yet. Render payment.acs_template in their
+  // browser for 3D Secure
+  return payment;
+}
+
+// Step 2: When the buyer is back on your return_url, check the payment,
+// then read the saved cards
+async function getSavedCards(orderId) {
+  const order = await callApi(`/pg/orders/${orderId}/status/`);
+  if (order.status !== 'payment_successful') return [];
+
+  // Send a card's card_token as card_details.token in the buyer's next payment
+  return callApi('/pg/tokens/?identifier=EX0001');
 }
 ```
 

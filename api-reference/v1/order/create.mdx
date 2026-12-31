@@ -3,6 +3,10 @@ title: 'Create Order'
 openapi: "/openapi/openapi.json POST /pg/orders/"
 ---
 
+<Note>
+  `invoice.number` can contain only letters and numbers (A–Z, a–z, 0–9), no spaces or symbols.
+</Note>
+
 ## Overview
 
 The Create Order endpoint is the first step in the payment flow across all collection modes. It creates a new order with buyer details, product information, and your preferred payment collection settings (Hosted Payment, Server-to-Server, Payment Link, etc.).
@@ -42,7 +46,8 @@ Server-to-server card payment flow with 3D Secure authentication. For new cards,
 ### Optional Parameters
 - `collection_mode`: Payment collection mode (`hosted_payment` or `s2s`)
 - `mop_type`: Method of payment (`upi`, `credit_card`, `debit_card`, `net_banking`, `qr`)
-- `upi_flow_type`: UPI flow type (`intent`) - required when using S2S with UPI
+- `upi_flow_type`: UPI flow type (`intent` or `collection`) - required when using S2S with UPI
+- `vpa`: The buyer's UPI ID - required for S2S UPI Collect. It has letters, numbers, dots, hyphens and underscores before the `@`, and only letters after it. In the sandbox, send `anything@payu` exactly as written
 - `upi_expiry_minutes`: Minutes the customer has to complete an S2S UPI payment, 5–20 (default 5)
 - `card_details`: Card information object - required when `mop_type` is `credit_card` or `debit_card`
 
@@ -79,7 +84,7 @@ The following tables define all request parameters, including nested objects, ty
 | collection_mode | string | No | Mode of payment collection. | Enum: `hosted_payment`, `s2s`; default `hosted_payment` |
 | mop_type | string | No | Method of payment. | Enum: `upi`, `credit_card`, `debit_card`, `net_banking`, `wallet`, `qr` |
 | upi_flow_type | string | Conditionally | UPI flow when `mop_type` is `UPI` and `collection_mode` is `s2s`. | Required if `mop_type=UPI` and `collection_mode=s2s`; Enum: `intent`, `collection` |
-| vpa | string | Conditionally | The buyer's UPI ID, for S2S UPI Collect. | Required if `upi_flow_type=collection`; format `^[a-zA-Z0-9._]+@[a-zA-Z0-9.-]+$` |
+| vpa | string | Conditionally | The buyer's UPI ID, for S2S UPI Collect. | Required if `upi_flow_type=collection`; format `^[a-zA-Z0-9._\-]{2,256}@[a-zA-Z]{2,64}$` |
 | upi_expiry_minutes | integer | No | How long the customer has to complete an S2S UPI payment, in minutes. | S2S UPI Intent and Collect. Whole number from 5 to 20; omitted or `null` means 5. Some payment methods allow less than you ask for, so read the window that applies from `expires_at`. Ignored by Hosted Checkout |
 | return_url | string | Yes | URL to redirect after payment/auth completion. | HTTPS URL recommended |
 | buyer | object | Yes | Buyer/customer details. | See Buyer object |
@@ -252,7 +257,7 @@ A successful response means the request was sent, not that the buyer has paid. T
   "collection_mode": "s2s",
   "mop_type": "upi",
   "upi_flow_type": "collection",
-  "vpa": "john.doe@payu",
+  "vpa": "anything@payu",
   "buyer": {
     "name": "John Doe",
     "email": "john.doe@example.com",
