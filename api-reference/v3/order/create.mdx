@@ -50,7 +50,7 @@ All three return an `order_id`. A successful create returns `201 Created`.
 
 S2S UPI must be enabled on your account; it covers both Intent and Collect. See the [S2S UPI Intent](/integration-guide/v3/web-integration/s2s-upi-intent) and [S2S UPI Collect](/integration-guide/v3/web-integration/s2s-upi-collect) integration guides for the end-to-end flows.
 
-For S2S UPI Collect, `vpa` has letters, numbers, dots, hyphens and underscores before the `@`, and only letters after it. In the sandbox, send `anything@payu` exactly as written.
+For S2S UPI Collect, `vpa` has letters, numbers, dots, hyphens and underscores before the `@`, and only letters after it. In the sandbox, `anything@icici` works on accounts that use the Simulator gateway. If your account refuses it, ask your EximPe integration manager to assign that gateway.
 
 ## Request Parameters
 
@@ -197,7 +197,7 @@ When you omit `purpose_code`, it is filled in only if your account has exactly o
   "collection_mode": "s2s",
   "mop_type": "upi",
   "upi_flow_type": "collection",
-  "vpa": "anything@payu",
+  "vpa": "anything@icici",
   "buyer": {
     "name": "John Doe",
     "email": "john.doe@example.com",

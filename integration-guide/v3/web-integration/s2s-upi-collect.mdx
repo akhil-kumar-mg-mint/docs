@@ -60,7 +60,7 @@ Check the format before you send it. EximPe removes spaces around the UPI ID and
 <Note>
   A UPI ID can pass this check and still not exist. Where the payment network allows it, EximPe checks the ID before creating the order and refuses an unknown one with `{"vpa": "Invalid VPA"}`. Where it does not, the order is created and then fails, either [at once](#when-the-request-is-refused) or after the request is sent.
 
-  In the sandbox, send `anything@payu` exactly as written; `anything` is not a placeholder. Some sandbox accounts refuse other IDs, with `{"vpa": "Invalid VPA"}` or a `502` error.
+  In the sandbox, `anything@icici` works on accounts that use the Simulator gateway. If your account refuses it, ask your EximPe integration manager to assign that gateway.
 </Note>
 
 ## Step 2: Send the collect request
@@ -82,7 +82,7 @@ curl -X POST 'https://api-pacb-uat.eximpe.com/pg/orders/' \
   "collection_mode": "s2s",
   "mop_type": "upi",
   "upi_flow_type": "collection",
-  "vpa": "anything@payu",
+  "vpa": "anything@icici",
   "buyer": {
     "name": "John Doe",
     "email": "john.doe@example.com",
